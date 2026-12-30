@@ -1,3 +1,4 @@
+#include <ranges>
 #include <pck/core/ecs/registry.hpp>
 
 namespace pck::core::ecs
@@ -23,16 +24,16 @@ Entity Registry::createEntity()
     }
     alive_[index] = true;
     ++aliveCount_;
-    return Entity{ index, generations_[index] };
+    return Entity{ .index = index, .generation = generations_[index] };
 }
 
-bool Registry::destroyEntity( Entity entity )
+bool Registry::destroyEntity(const Entity entity )
 {
     if( !isAlive( entity ) )
     {
         return false;
     }
-    for( auto& [type, componentPool] : pools_ )
+    for(const auto &componentPool: pools_ | std::views::values)
     {
         componentPool->remove( entity );
     }
@@ -43,7 +44,7 @@ bool Registry::destroyEntity( Entity entity )
     return true;
 }
 
-bool Registry::isAlive( Entity entity ) const noexcept
+bool Registry::isAlive(const Entity entity ) const noexcept
 {
     return !entity.isNull() && entity.index < generations_.size() && alive_[entity.index]
         && generations_[entity.index] == entity.generation;
@@ -51,7 +52,7 @@ bool Registry::isAlive( Entity entity ) const noexcept
 
 void Registry::clear()
 {
-    for( auto& [type, componentPool] : pools_ )
+    for(const auto &componentPool: pools_ | std::views::values)
     {
         componentPool->clear();
     }

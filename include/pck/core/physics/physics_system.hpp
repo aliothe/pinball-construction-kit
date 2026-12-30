@@ -25,7 +25,7 @@ struct ContactRecord
 
 /// Edge-triggers table nudges from `ctx.input`, applies impulses to active uncaptured balls,
 /// decays `tiltHeat`, and emits `ecs::TiltEvent` warnings/lockouts.
-void applyNudges( ecs::StepContext& ctx, const TablePhysicsConfig& config, NudgeState& nudgeState );
+void applyNudges(const ecs::StepContext& ctx, const TablePhysicsConfig& config, NudgeState& nudgeState );
 
 /// Advances all active uncaptured balls by `ctx.dt` using `config.substeps` CCD substeps,
 /// resolving static colliders, one-way gates, and ball-to-ball collisions.

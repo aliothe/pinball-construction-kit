@@ -21,7 +21,7 @@ constexpr float kTwoPi = 2.0F * math::kPi;
 void resetPlayfieldEntities( ecs::Registry& registry )
 {
     std::vector<ecs::Entity> ballsToDestroy;
-    registry.each<physics::Ball>( [&]( ecs::Entity entity, const physics::Ball& ) {
+    registry.each<physics::Ball>( [&](const ecs::Entity entity, const physics::Ball& ) {
         ballsToDestroy.push_back( entity );
     } );
     for( const ecs::Entity ball : ballsToDestroy )
@@ -74,7 +74,7 @@ void resetPlayfieldEntities( ecs::Registry& registry )
     } );
 }
 
-void setFlippersEnabled( ecs::Registry& registry, bool enabled )
+void setFlippersEnabled( ecs::Registry& registry, const bool enabled )
 {
     registry.each<mechanics::Flipper>( [&]( ecs::Entity, mechanics::Flipper& flipper ) {
         flipper.inputEnabled = enabled;
@@ -93,8 +93,8 @@ void setFlippersEnabled( ecs::Registry& registry, bool enabled )
     return count;
 }
 
-void awardPoints( ecs::StepContext& ctx, const table::TableDefinition& table, GameState& state, ecs::Entity source,
-                  std::uint64_t basePoints, bool advanceCombo )
+void awardPoints(const ecs::StepContext& ctx, const table::TableDefinition& table, GameState& state, const ecs::Entity source,
+                  const std::uint64_t basePoints, const bool advanceCombo )
 {
     if( state.tilted || basePoints == 0U )
     {
@@ -103,7 +103,7 @@ void awardPoints( ecs::StepContext& ctx, const table::TableDefinition& table, Ga
 
     if( advanceCombo )
     {
-        state.comboCount = state.comboTimer > 0.0F ? ( state.comboCount + 1U ) : 1U;
+        state.comboCount = state.comboTimer > 0.0F ? state.comboCount + 1U : 1U;
         state.comboTimer = std::max( 0.0F, table.scoringRules.comboWindowSeconds );
         const std::uint32_t maxMult = std::max( 1U, table.scoringRules.maxMultiplier );
         state.multiplier = std::min( maxMult, std::max( 1U, state.comboCount ) );
@@ -112,7 +112,7 @@ void awardPoints( ecs::StepContext& ctx, const table::TableDefinition& table, Ga
     const std::uint64_t awarded = basePoints * static_cast<std::uint64_t>( std::max( 1U, state.multiplier ) );
     state.score += awarded;
     state.highScore = std::max( state.highScore, state.score );
-    ctx.events.push( ecs::ScoreEvent{ source, static_cast<std::int64_t>( awarded ) } );
+    ctx.events.push( ecs::ScoreEvent{ .source = source, .points = static_cast<std::int64_t>( awarded ) } );
 
     if( table.scoringRules.extraBallScore > 0U && !state.extraBallAwarded &&
         state.score >= table.scoringRules.extraBallScore )
@@ -125,7 +125,7 @@ void awardPoints( ecs::StepContext& ctx, const table::TableDefinition& table, Ga
 }
 
 void maybeTriggerMultiball( const table::TableDefinition& table, const mechanics::TableWorldHandle& world,
-                            ecs::Registry& registry, GameState& state, std::string_view tag )
+                            ecs::Registry& registry, GameState& state, const std::string_view tag )
 {
     if( state.tilted || tag.empty() || table.scoringRules.multiballTriggerTag.empty() ||
         tag != table.scoringRules.multiballTriggerTag || state.multiballActive )
@@ -145,9 +145,9 @@ void maybeTriggerMultiball( const table::TableDefinition& table, const mechanics
     const std::uint32_t toSpawn = desired - current;
     for( std::uint32_t i = 0U; i < toSpawn; ++i )
     {
-        const math::Vec2 offset{ 0.0F, -static_cast<float>( i ) * ( world.ballRadius * 2.2F ) };
+        const math::Vec2 offset{ .x = 0.0F, .y = -static_cast<float>( i ) * ( world.ballRadius * 2.2F ) };
         static_cast<void>( mechanics::spawnBall( registry, world.ballSpawnPosition + offset, world.ballRadius,
-                                                world.ballMass, math::Vec2{ 0.0F, -launchSpeed } ) );
+                                                world.ballMass, math::Vec2{ .x = 0.0F, .y = -launchSpeed } ) );
     }
 
     state.multiballActive = true;
@@ -155,7 +155,7 @@ void maybeTriggerMultiball( const table::TableDefinition& table, const mechanics
     state.statusBannerTimer = 2.5F;
 }
 
-[[nodiscard]] LampPattern toLampPattern( table::LampMode mode ) noexcept
+[[nodiscard]] LampPattern toLampPattern(const table::LampMode mode ) noexcept
 {
     switch( mode )
     {
@@ -238,10 +238,10 @@ void resetToAttract( const table::TableDefinition& table, const mechanics::Table
     };
 }
 
-void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, const mechanics::TableWorldHandle& world,
+void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table, const mechanics::TableWorldHandle& world,
                 GameState& state, physics::NudgeState& nudgeState )
 {
-    const float dt = ( ctx.dt > 0.0F && std::isfinite( ctx.dt ) ) ? ctx.dt : 0.0F;
+    const float dt = ctx.dt > 0.0F && std::isfinite( ctx.dt ) ? ctx.dt : 0.0F;
     state.elapsedSeconds += dt;
 
     if( state.statusBannerTimer > 0.0F )
@@ -301,7 +301,7 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
     }
 
     // Snapshot current events so newly emitted ScoreEvent / AudioCueEvent entries do not invalidate iteration.
-    const std::vector<ecs::SimEvent> incoming( ctx.events.events().begin(), ctx.events.events().end() );
+    const std::vector incoming( ctx.events.events().begin(), ctx.events.events().end() );
     bool sawBallDrained = false;
 
     for( const auto& simEvent : incoming )
@@ -403,7 +403,7 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
                 state.statusBanner = "TILT WARNING";
                 state.statusBannerTimer = 2.0F;
             }
-            ctx.events.push( ecs::AudioCueEvent{ "tilt_warning", 1.0F } );
+            ctx.events.push( ecs::AudioCueEvent{ .soundKey = "tilt_warning", .volume = 1.0F } );
             continue;
         }
 
@@ -414,9 +414,8 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
     }
 
     // Check drop-target bank completions.
-    ctx.registry.each<mechanics::DropTargetBank>( [&]( ecs::Entity bankEntity, const mechanics::DropTargetBank& bank ) {
-        auto& recorded = state.dropBankCompletions[bank.bankId];
-        if( bank.completions > recorded )
+    ctx.registry.each<mechanics::DropTargetBank>( [&](const ecs::Entity bankEntity, const mechanics::DropTargetBank& bank ) {
+        if(auto& recorded = state.dropBankCompletions[bank.bankId]; bank.completions > recorded )
         {
             const std::uint32_t newlyCompleted = bank.completions - recorded;
             recorded = bank.completions;
@@ -427,7 +426,7 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
                 awardPoints( ctx, table, state, bankEntity, bonus, false );
                 state.statusBanner = "DROP BANK BONUS!";
                 state.statusBannerTimer = 2.0F;
-                ctx.events.push( ecs::AudioCueEvent{ "drop_bank_clear", 1.0F } );
+                ctx.events.push( ecs::AudioCueEvent{ .soundKey = "drop_bank_clear", .volume = 1.0F } );
                 maybeTriggerMultiball( table, world, ctx.registry, state, bank.bankId );
             }
         }
@@ -452,7 +451,7 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
                 state.phase = snapshot::GamePhase::ReadyToLaunch;
                 state.statusBanner = "BALL SAVED!";
                 state.statusBannerTimer = 2.0F;
-                ctx.events.push( ecs::AudioCueEvent{ "ball_drain", 0.6F } );
+                ctx.events.push( ecs::AudioCueEvent{ .soundKey = "ball_drain", .volume = 0.6F } );
             }
             else if( state.ballsRemaining > 1U )
             {
@@ -462,7 +461,7 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
                 state.drainPauseTimer = 0.6F;
                 state.statusBanner = "BALL DRAINED";
                 state.statusBannerTimer = 0.6F;
-                ctx.events.push( ecs::AudioCueEvent{ "ball_drain", 1.0F } );
+                ctx.events.push( ecs::AudioCueEvent{ .soundKey = "ball_drain", .volume = 1.0F } );
             }
             else
             {
@@ -472,14 +471,14 @@ void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, cons
                 state.phase = snapshot::GamePhase::GameOver;
                 state.statusBanner = "GAME OVER";
                 state.statusBannerTimer = 0.0F;
-                ctx.events.push( ecs::AudioCueEvent{ "ball_drain", 1.0F } );
+                ctx.events.push( ecs::AudioCueEvent{ .soundKey = "ball_drain", .volume = 1.0F } );
             }
         }
     }
 }
 
-float evaluateLampIntensity( LampPattern pattern, float elapsedSeconds, std::size_t lampIndex,
-                             float flashTimer ) noexcept
+float evaluateLampIntensity(const LampPattern pattern, const float elapsedSeconds, const std::size_t lampIndex,
+                             const float flashTimer ) noexcept
 {
     float base = 0.0F;
     switch( pattern )

@@ -64,13 +64,13 @@ std::string describe( const T& value )
 
 struct Registrar
 {
-    Registrar( std::string_view name, std::function<void()> body )
+    Registrar(const std::string_view name, std::function<void()> body )
     {
-        registry().push_back( TestCase{ name, std::move( body ) } );
+        registry().push_back( TestCase{ .name = name, .body = std::move( body ) } );
     }
 };
 
-inline bool check( bool ok, std::string_view expr, const std::source_location& loc )
+inline bool check(const bool ok, const std::string_view expr, const std::source_location& loc )
 {
     if( !ok )
     {
@@ -82,7 +82,7 @@ inline bool check( bool ok, std::string_view expr, const std::source_location& l
 template <typename A, typename B>
 bool checkEq( const A& a, const B& b, std::string_view expr, const std::source_location& loc )
 {
-    const bool ok = ( a == b );
+    const bool ok = a == b;
     if( !ok )
     {
         reportFailure( std::format( "{} (lhs={}, rhs={})", expr, describe( a ), describe( b ) ), loc );

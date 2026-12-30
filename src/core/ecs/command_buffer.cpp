@@ -13,13 +13,13 @@ PendingEntity CommandBuffer::createEntity()
 
 void CommandBuffer::destroyEntity( EntityRef target )
 {
-    commands_.emplace_back( [target]( Registry& registry, std::span<const Entity> created )
+    commands_.emplace_back( [target]( Registry& registry, const std::span<const Entity> created )
                             { registry.destroyEntity( resolve( target, created ) ); } );
 }
 
 std::vector<Entity> CommandBuffer::flush( Registry& registry )
 {
-    auto commands = std::exchange( commands_, {} );
+    const auto commands = std::exchange( commands_, {} );
     pendingCount_ = 0;
     std::vector<Entity> created;
     for( auto& command : commands )
@@ -36,7 +36,7 @@ std::vector<Entity> CommandBuffer::flush( Registry& registry )
     return created;
 }
 
-Entity CommandBuffer::resolve( EntityRef target, std::span<const Entity> created ) noexcept
+Entity CommandBuffer::resolve(const EntityRef target, const std::span<const Entity> created ) noexcept
 {
     if( const auto* pending = std::get_if<PendingEntity>( &target ) )
     {

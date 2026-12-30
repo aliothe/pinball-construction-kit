@@ -29,22 +29,22 @@ public:
     PinballEngine& operator=( const PinballEngine& ) = delete;
 
     /// Validates and loads `table`. On validation failure, leaves prior engine state untouched.
-    [[nodiscard]] std::expected<void, std::vector<table::ValidationIssue>> loadTable( table::TableDefinition table );
+    [[nodiscard]] std::expected<void, std::vector<table::ValidationIssue>> loadTable( table::TableDefinition table ) const;
 
     /// Parses, validates, and loads a JSON table definition. Preserves prior state on error.
-    [[nodiscard]] std::expected<void, std::string> loadTableJson( std::string_view json );
+    [[nodiscard]] std::expected<void, std::string> loadTableJson( std::string_view json ) const;
 
     /// Starts a new game (Attract/GameOver -> ReadyToLaunch) on the currently loaded table.
-    void startGame();
+    void startGame() const;
 
     /// Resets the current table back to Attract mode while preserving highScore.
-    void resetGame();
+    void resetGame() const;
 
     /// Advances the simulation by one fixed timestep `dt` using `input`.
-    void step( float dt, const ecs::InputSnapshot& input );
+    void step( float dt, const ecs::InputSnapshot& input ) const;
 
     [[nodiscard]] const snapshot::RenderSnapshot& renderSnapshot() const noexcept;
-    [[nodiscard]] std::vector<snapshot::AudioCue> drainAudioCues();
+    [[nodiscard]] std::vector<snapshot::AudioCue> drainAudioCues() const;
     [[nodiscard]] const table::TableDefinition* loadedTable() const noexcept;
     [[nodiscard]] const rules::GameState& gameState() const noexcept;
 

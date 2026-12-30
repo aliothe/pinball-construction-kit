@@ -32,7 +32,7 @@ inline constexpr Entity kNullEntity{};
 template <>
 struct std::hash<pck::core::ecs::Entity>
 {
-    [[nodiscard]] std::size_t operator()( pck::core::ecs::Entity e ) const noexcept
+    [[nodiscard]] std::size_t operator()(const pck::core::ecs::Entity e ) const noexcept
     {
         const std::uint64_t packed = ( static_cast<std::uint64_t>( e.generation ) << 32U ) | e.index;
         return std::hash<std::uint64_t>{}( packed );

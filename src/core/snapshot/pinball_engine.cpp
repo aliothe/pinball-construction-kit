@@ -39,7 +39,7 @@ struct PinballEngine::Impl
     void rebuildSchedule()
     {
         schedule = ecs::Schedule{};
-        schedule.addSystem( ecs::Phase::Input, "engine-input", [this]( ecs::StepContext& ctx ) {
+        schedule.addSystem( ecs::Phase::Input, "engine-input", [this](const ecs::StepContext& ctx ) {
             if( !loadedTable.has_value() )
             {
                 return;
@@ -61,7 +61,7 @@ struct PinballEngine::Impl
             }
         } );
 
-        schedule.addSystem( ecs::Phase::Simulation, "engine-simulation", [this]( ecs::StepContext& ctx ) {
+        schedule.addSystem( ecs::Phase::Simulation, "engine-simulation", [this](const ecs::StepContext& ctx ) {
             if( !loadedTable.has_value() )
             {
                 return;
@@ -91,7 +91,7 @@ struct PinballEngine::Impl
             mechanics::stepTableInteractions( ctx, stepContacts );
         } );
 
-        schedule.addSystem( ecs::Phase::Rules, "engine-rules", [this]( ecs::StepContext& ctx ) {
+        schedule.addSystem( ecs::Phase::Rules, "engine-rules", [this](const ecs::StepContext& ctx ) {
             if( !loadedTable.has_value() )
             {
                 return;
@@ -99,7 +99,7 @@ struct PinballEngine::Impl
             rules::stepRules( ctx, *loadedTable, world, gameState, nudgeState );
         } );
 
-        schedule.addSystem( ecs::Phase::Animation, "engine-animation", [this]( ecs::StepContext& ctx ) {
+        schedule.addSystem( ecs::Phase::Animation, "engine-animation", [this](const ecs::StepContext& ctx ) {
             if( !loadedTable.has_value() )
             {
                 return;
@@ -107,14 +107,14 @@ struct PinballEngine::Impl
             rules::updateLamps( ctx.registry, gameState, ctx.dt );
         } );
 
-        schedule.addSystem( ecs::Phase::Snapshot, "engine-snapshot", [this]( ecs::StepContext& ctx ) {
+        schedule.addSystem( ecs::Phase::Snapshot, "engine-snapshot", [this](const ecs::StepContext& ctx ) {
             for( const auto& ev : ctx.events.events() )
             {
                 if( const auto* audio = std::get_if<ecs::AudioCueEvent>( &ev ) )
                 {
                     if( !audio->soundKey.empty() )
                     {
-                        pendingAudioCues.push_back( snapshot::AudioCue{ audio->soundKey, audio->volume, 1.0F } );
+                        pendingAudioCues.push_back( snapshot::AudioCue{ .soundKey = audio->soundKey, .volume = audio->volume, .pitch = 1.0F } );
                     }
                 }
             }
@@ -134,10 +134,9 @@ PinballEngine::~PinballEngine() = default;
 PinballEngine::PinballEngine( PinballEngine&& ) noexcept = default;
 PinballEngine& PinballEngine::operator=( PinballEngine&& ) noexcept = default;
 
-std::expected<void, std::vector<table::ValidationIssue>> PinballEngine::loadTable( table::TableDefinition table )
+std::expected<void, std::vector<table::ValidationIssue>> PinballEngine::loadTable( table::TableDefinition table ) const
 {
-    auto valid = table::validateTableDefinition( table );
-    if( !valid.has_value() )
+    if(auto valid = table::validateTableDefinition( table ); !valid.has_value() )
     {
         return std::unexpected( std::move( valid.error() ) );
     }
@@ -165,31 +164,30 @@ std::expected<void, std::vector<table::ValidationIssue>> PinballEngine::loadTabl
     return {};
 }
 
-std::expected<void, std::string> PinballEngine::loadTableJson( std::string_view json )
+std::expected<void, std::string> PinballEngine::loadTableJson(const std::string_view json ) const
 {
     auto parsed = table::parseTableDefinition( json );
     if( !parsed.has_value() )
     {
-        const auto& err = parsed.error();
+        const auto&[message, line, column, path] = parsed.error();
         return std::unexpected(
-            std::format( "JSON parse error at {}:{}{}: {}", err.line, err.column,
-                         err.path.empty() ? std::string{} : ( " (" + err.path + ")" ), err.message ) );
+            std::format( "JSON parse error at {}:{}{}: {}", line, column,
+                         path.empty() ? std::string{} : " (" + path + ")", message ) );
     }
 
-    auto loaded = loadTable( std::move( *parsed ) );
-    if( !loaded.has_value() )
+    if(auto loaded = loadTable( std::move( *parsed ) ); !loaded.has_value() )
     {
         std::string combined = "Table validation failed:";
-        for( const auto& issue : loaded.error() )
+        for( const auto&[path, message] : loaded.error() )
         {
-            combined += std::format( "\n- {}: {}", issue.path, issue.message );
+            combined += std::format( "\n- {}: {}", path, message );
         }
         return std::unexpected( std::move( combined ) );
     }
     return {};
 }
 
-void PinballEngine::startGame()
+void PinballEngine::startGame() const
 {
     if( !impl_->loadedTable.has_value() )
     {
@@ -201,7 +199,7 @@ void PinballEngine::startGame()
     impl_->refreshSnapshot();
 }
 
-void PinballEngine::resetGame()
+void PinballEngine::resetGame() const
 {
     if( !impl_->loadedTable.has_value() )
     {
@@ -213,7 +211,7 @@ void PinballEngine::resetGame()
     impl_->refreshSnapshot();
 }
 
-void PinballEngine::step( float dt, const ecs::InputSnapshot& input )
+void PinballEngine::step(const float dt, const ecs::InputSnapshot& input ) const
 {
     if( !impl_->loadedTable.has_value() || !( dt > 0.0F ) || !std::isfinite( dt ) )
     {
@@ -227,7 +225,7 @@ const snapshot::RenderSnapshot& PinballEngine::renderSnapshot() const noexcept
     return impl_->renderSnapshot;
 }
 
-std::vector<snapshot::AudioCue> PinballEngine::drainAudioCues()
+std::vector<snapshot::AudioCue> PinballEngine::drainAudioCues() const
 {
     auto drained = std::move( impl_->pendingAudioCues );
     impl_->pendingAudioCues.clear();
@@ -236,7 +234,7 @@ std::vector<snapshot::AudioCue> PinballEngine::drainAudioCues()
 
 const table::TableDefinition* PinballEngine::loadedTable() const noexcept
 {
-    return impl_->loadedTable.has_value() ? &( *impl_->loadedTable ) : nullptr;
+    return impl_->loadedTable.has_value() ? &*impl_->loadedTable : nullptr;
 }
 
 const rules::GameState& PinballEngine::gameState() const noexcept

@@ -38,7 +38,7 @@ struct Tag
 } // namespace
 
 static_assert( ecs::kNullEntity.isNull() );
-static_assert( ecs::Entity{ 1, 0 } < ecs::Entity{ 1, 1 } );
+static_assert( ecs::Entity{ .index = 1, .generation = 0 } < ecs::Entity{ .index = 1, .generation = 1 } );
 
 PCK_TEST_CASE( "entities recycle slots with new generations" )
 {
@@ -56,7 +56,7 @@ PCK_TEST_CASE( "entities recycle slots with new generations" )
     PCK_CHECK_EQ( c.generation, a.generation + 1U );
     PCK_CHECK( !registry.isAlive( a ) );
     PCK_CHECK( !registry.isAlive( ecs::kNullEntity ) );
-    std::unordered_set<ecs::Entity> set{ a, b, c };
+    const std::unordered_set set{ a, b, c };
     PCK_CHECK_EQ( set.size(), std::size_t{ 3 } );
 }
 
@@ -122,16 +122,16 @@ PCK_TEST_CASE( "multi-component views iterate matching entities" )
     const ecs::Entity moving = registry.createEntity();
     const ecs::Entity still = registry.createEntity();
     const ecs::Entity moving2 = registry.createEntity();
-    registry.emplace<Position>( moving, Vec2{ 0.0F, 0.0F } );
-    registry.emplace<Velocity>( moving, Vec2{ 1.0F, 2.0F } );
-    registry.emplace<Position>( still, Vec2{ 5.0F, 5.0F } );
-    registry.emplace<Position>( moving2, Vec2{ 1.0F, 1.0F } );
-    registry.emplace<Velocity>( moving2, Vec2{ -1.0F, 0.0F } );
+    registry.emplace<Position>( moving, Vec2{ .x = 0.0F, .y = 0.0F } );
+    registry.emplace<Velocity>( moving, Vec2{ .x = 1.0F, .y = 2.0F } );
+    registry.emplace<Position>( still, Vec2{ .x = 5.0F, .y = 5.0F } );
+    registry.emplace<Position>( moving2, Vec2{ .x = 1.0F, .y = 1.0F } );
+    registry.emplace<Velocity>( moving2, Vec2{ .x = -1.0F, .y = 0.0F } );
 
     registry.each<Position, Velocity>( []( ecs::Entity, Position& p, const Velocity& v ) { p.value += v.value; } );
-    PCK_CHECK( registry.get<Position>( moving ).value == ( Vec2{ 1.0F, 2.0F } ) );
-    PCK_CHECK( registry.get<Position>( still ).value == ( Vec2{ 5.0F, 5.0F } ) );
-    PCK_CHECK( registry.get<Position>( moving2 ).value == ( Vec2{ 0.0F, 1.0F } ) );
+    PCK_CHECK( registry.get<Position>( moving ).value == ( Vec2{ .x = 1.0F, .y = 2.0F} ) );
+    PCK_CHECK( registry.get<Position>( still ).value == ( Vec2{ .x = 5.0F, .y = 5.0F} ) );
+    PCK_CHECK( registry.get<Position>( moving2 ).value == ( Vec2{ .x = 0.0F, .y = 1.0F} ) );
 
     const ecs::Registry& constRegistry = registry;
     int visited = 0;
@@ -165,8 +165,8 @@ PCK_TEST_CASE( "command buffer defers structural changes until flush" )
             else
             {
                 const ecs::PendingEntity child = commands.createEntity();
-                commands.emplaceComponent( child, Tag{ tag.id * 10 } );
-                commands.emplaceComponent( child, Position{ Vec2{ 1.0F, 1.0F } } );
+                commands.emplaceComponent( child, Tag{ .id = tag.id * 10 } );
+                commands.emplaceComponent( child, Position{ Vec2{ .x = 1.0F, .y = 1.0F } } );
                 commands.removeComponent<Tag>( e );
             }
         } );
@@ -200,14 +200,14 @@ PCK_TEST_CASE( "schedule runs phases in order and flushes between phases" )
     schedule.addSystem( ecs::Phase::Snapshot, "snapshot", [&trace]( ecs::StepContext& ) { trace.emplace_back( "snapshot" ); } );
     schedule.addSystem( ecs::Phase::Physics, "physics", [&trace]( ecs::StepContext& ) { trace.emplace_back( "physics" ); } );
     schedule.addSystem( ecs::Phase::Input, "input",
-                        [&trace]( ecs::StepContext& ctx )
+                        [&trace](const ecs::StepContext& ctx )
                         {
                             trace.emplace_back( "input" );
                             const auto e = ctx.commands.createEntity();
                             ctx.commands.emplaceComponent( e, Tag{ 1 } );
                         } );
     schedule.addSystem( ecs::Phase::Simulation, "simulation",
-                        [&trace]( ecs::StepContext& ctx )
+                        [&trace](const ecs::StepContext& ctx )
                         {
                             trace.emplace_back( "simulation" );
                             int seen = 0;
@@ -216,12 +216,12 @@ PCK_TEST_CASE( "schedule runs phases in order and flushes between phases" )
                         } );
     schedule.addSystem( ecs::Phase::Animation, "animation", [&trace]( ecs::StepContext& ) { trace.emplace_back( "animation" ); } );
     schedule.addSystem( ecs::Phase::Rules, "rules",
-                        [&trace]( ecs::StepContext& ctx )
+                        [&trace](const ecs::StepContext& ctx )
                         {
                             trace.emplace_back( "rules" );
-                            ctx.events.push( ecs::ScoreEvent{ ecs::kNullEntity, 100 } );
+                            ctx.events.push( ecs::ScoreEvent{ .source = ecs::kNullEntity, .points = 100 } );
                         } );
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
     schedule.step( registry, commands, events, input, 1.0F / 120.0F );
     const std::vector<std::string> expected{ "input", "simulation", "seen=1", "physics", "rules", "animation", "snapshot" };
     PCK_CHECK( trace == expected );
@@ -256,13 +256,13 @@ Trace runSimulation( const std::vector<ecs::InputSnapshot>& inputs )
     std::size_t totalEvents = 0;
 
     schedule.addSystem( ecs::Phase::Input, "spawn",
-                        []( ecs::StepContext& ctx )
+                        [](const ecs::StepContext& ctx )
                         {
                             if( ctx.input.plungerReleased )
                             {
                                 const auto ball = ctx.commands.createEntity();
                                 ctx.commands.emplaceComponent(
-                                    ball, Ball{ Vec2{ 380.0F, 700.0F }, Vec2{ 0.0F, -900.0F * ctx.input.plungerPull } } );
+                                    ball, Ball{ .position = Vec2{ .x = 380.0F, .y = 700.0F }, .velocity = Vec2{ .x = 0.0F, .y = -900.0F * ctx.input.plungerPull } } );
                             }
                         } );
     schedule.addSystem( ecs::Phase::Physics, "integrate",
@@ -272,7 +272,7 @@ Trace runSimulation( const std::vector<ecs::InputSnapshot>& inputs )
                             ctx.registry.each<Ball>(
                                 [&ctx, nudge]( ecs::Entity e, Ball& b )
                                 {
-                                    b.velocity += Vec2{ nudge, 400.0F } * ctx.dt;
+                                    b.velocity += Vec2{ .x = nudge, .y = 400.0F } * ctx.dt;
                                     b.position += b.velocity * ctx.dt;
                                     if( b.position.y > 800.0F )
                                     {
@@ -282,7 +282,7 @@ Trace runSimulation( const std::vector<ecs::InputSnapshot>& inputs )
                                 } );
                         } );
     schedule.addSystem( ecs::Phase::Snapshot, "drain-events",
-                        [&totalEvents]( ecs::StepContext& ctx )
+                        [&totalEvents](const ecs::StepContext& ctx )
                         {
                             totalEvents += ctx.events.size();
                             ctx.events.clear();
@@ -323,9 +323,9 @@ PCK_TEST_CASE( "identical inputs replay bit-for-bit" )
     std::vector<ecs::InputSnapshot> inputs( 2000 );
     for( std::size_t i = 0; i < inputs.size(); ++i )
     {
-        inputs[i].plungerReleased = ( i % 150 ) == 0;
+        inputs[i].plungerReleased = i % 150 == 0;
         inputs[i].plungerPull = static_cast<float>( i % 7 ) / 6.0F;
-        inputs[i].nudgeLeft = ( i % 97 ) < 3;
+        inputs[i].nudgeLeft = i % 97 < 3;
     }
     const Trace first = runSimulation( inputs );
     const Trace second = runSimulation( inputs );

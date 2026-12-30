@@ -14,9 +14,9 @@ namespace pck::core::physics
 {
 
 /// Returns true when a ball occupying `[ballZ, ballZ + 2 * ballRadius]` overlaps `[zMin, zMax]`.
-[[nodiscard]] constexpr bool spansOverlapZ( float ballZ, float ballRadius, float zMin, float zMax ) noexcept
+[[nodiscard]] constexpr bool spansOverlapZ(const float ballZ, const float ballRadius, const float zMin, const float zMax ) noexcept
 {
-    return ballZ < zMax && ( ballZ + 2.0F * ballRadius ) > zMin;
+    return ballZ < zMax && ballZ + 2.0F * ballRadius > zMin;
 }
 
 struct Transform2D
@@ -155,7 +155,7 @@ struct UpperDeckSurface
 
 struct TablePhysicsConfig
 {
-    math::Vec2 gravity{ 0.0F, 980.0F };
+    math::Vec2 gravity{ .x = 0.0F, .y = 980.0F };
     float rollingDrag{ 0.08F };
     float maxBallSpeed{ 2400.0F };
     std::uint32_t substeps{ 4U };

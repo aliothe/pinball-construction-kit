@@ -39,10 +39,9 @@ public:
     void emplaceComponent( EntityRef target, T component )
     {
         commands_.emplace_back(
-            [target, value = std::move( component )]( Registry& registry, std::span<const Entity> created ) mutable
+            [target, value = std::move( component )]( Registry& registry, const std::span<const Entity> created ) mutable
             {
-                const Entity entity = resolve( target, created );
-                if( registry.isAlive( entity ) )
+                if(const Entity entity = resolve( target, created ); registry.isAlive( entity ) )
                 {
                     registry.emplace<T>( entity, std::move( value ) );
                 }
@@ -53,7 +52,7 @@ public:
     void removeComponent( EntityRef target )
     {
         commands_.emplace_back(
-            [target]( Registry& registry, std::span<const Entity> created )
+            [target]( Registry& registry, const std::span<const Entity> created )
             { registry.remove<T>( resolve( target, created ) ); } );
     }
 

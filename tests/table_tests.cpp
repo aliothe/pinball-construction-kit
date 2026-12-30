@@ -44,27 +44,27 @@ namespace
         .ballSaveSeconds = 8.0F,
     };
     table.theme = tbl::ThemeConfig{
-        .backgroundColor = { 10U, 20U, 30U, 255U },
-        .primaryColor = { 240U, 60U, 90U, 255U },
-        .accentColor = { 255U, 200U, 40U, 255U },
-        .railColor = { 190U, 200U, 220U, 255U },
-        .textColor = { 255U, 255U, 255U, 255U },
+        .backgroundColor = { .r = 10U, .g = 20U, .b = 30U, .a = 255U },
+        .primaryColor = { .r = 240U, .g = 60U, .b = 90U, .a = 255U },
+        .accentColor = { .r = 255U, .g = 200U, .b = 40U, .a = 255U },
+        .railColor = { .r = 190U, .g = 200U, .b = 220U, .a = 255U },
+        .textColor = { .r = 255U, .g = 255U, .b = 255U, .a = 255U },
         .backgroundAssetKey = std::nullopt,
         .spriteAtlasAssetKey = std::nullopt,
     };
     table.walls.push_back( tbl::WallDefinition{
         .id = "left_wall",
         .closed = false,
-        .polyline = { { 10.0F, 50.0F }, { 10.0F, 750.0F } },
+        .polyline = { { .x = 10.0F, .y = 50.0F }, { .x = 10.0F, .y = 750.0F } },
         .restitution = 0.5F,
         .friction = 0.1F,
-        .color = tbl::Color{ 100U, 150U, 200U, 200U },
+        .color = tbl::Color{ .r = 100U, .g = 150U, .b = 200U, .a = 200U },
         .spriteTag = "rail",
     } );
     table.flippers.push_back( tbl::FlipperDefinition{
         .id = "left_flipper",
         .side = tbl::FlipperSide::Left,
-        .pivot = { 120.0F, 700.0F },
+        .pivot = { .x = 120.0F, .y = 700.0F },
         .length = 50.0F,
         .baseRadius = 8.0F,
         .tipRadius = 4.0F,
@@ -75,20 +75,20 @@ namespace
     } );
     table.plunger = tbl::PlungerDefinition{
         .id = "shooter",
-        .position = { 380.0F, 740.0F },
+        .position = { .x = 380.0F, .y = 740.0F },
         .width = 24.0F,
         .height = 36.0F,
         .maxPullDistance = 55.0F,
         .maxLaunchSpeed = 1500.0F,
-        .laneRect = { { 362.0F, 180.0F }, { 398.0F, 775.0F } },
+        .laneRect = {.min = { .x = 362.0F, .y = 180.0F }, .max = { .x = 398.0F, .y = 775.0F }},
     };
     table.drain = tbl::DrainDefinition{
-        .rect = { { 130.0F, 765.0F }, { 230.0F, 795.0F } },
+        .rect = {.min = { .x = 130.0F, .y = 765.0F }, .max = { .x = 230.0F, .y = 795.0F }},
     };
     return table;
 }
 
-[[nodiscard]] bool hasIssueAt( const std::vector<tbl::ValidationIssue>& issues, std::string_view path )
+[[nodiscard]] bool hasIssueAt( const std::vector<tbl::ValidationIssue>& issues, const std::string_view path )
 {
     for( const auto& issue : issues )
     {
@@ -323,32 +323,32 @@ PCK_TEST_CASE( "Validator rejects wrong schemaVersion, out-of-bounds coordinates
         auto table = makeMinimalValidTable();
         table.id.clear();
         table.playfield.ballRadius = -5.0F;
-        table.walls[0].polyline[1] = { 450.0F, 900.0F };
+        table.walls[0].polyline[1] = { .x = 450.0F, .y = 900.0F };
         table.flippers[0].length = 0.0F;
         table.flippers[0].activeAngleRad = table.flippers[0].restAngleRad;
         table.plunger.maxLaunchSpeed = -10.0F;
-        table.plunger.laneRect = { { 390.0F, 700.0F }, { 420.0F, 780.0F } };
-        table.drain.rect = { { 200.0F, 790.0F }, { 150.0F, 780.0F } };
+        table.plunger.laneRect = {.min = { .x = 390.0F, .y = 700.0F }, .max = { .x = 420.0F, .y = 780.0F }};
+        table.drain.rect = {.min = { .x = 200.0F, .y = 790.0F }, .max = { .x = 150.0F, .y = 780.0F }};
         table.bumpers.push_back( tbl::BumperDefinition{
             .id = "bad_bumper",
-            .position = { 5.0F, 50.0F },
+            .position = { .x = 5.0F, .y = 50.0F },
             .radius = 20.0F,
             .kickImpulse = 0.0F,
             .points = 100U,
         } );
         table.slingshots.push_back( tbl::SlingshotDefinition{
             .id = "bad_sling",
-            .a = { 50.0F, 500.0F },
-            .b = { 100.0F, 500.0F },
-            .c = { 150.0F, 500.0F },
+            .a = { .x = 50.0F, .y = 500.0F },
+            .b = { .x = 100.0F, .y = 500.0F },
+            .c = { .x = 150.0F, .y = 500.0F },
             .activeEdge = 4U,
             .kickImpulse = 200.0F,
             .points = 50U,
         } );
         table.targets.push_back( tbl::TargetDefinition{
             .id = "bad_drop",
-            .start = { 50.0F, 300.0F },
-            .end = { 50.0F, 320.0F },
+            .start = { .x = 50.0F, .y = 300.0F },
+            .end = { .x = 50.0F, .y = 320.0F },
             .kind = tbl::TargetKind::Drop,
             .bankId = "",
             .points = 200U,
@@ -374,7 +374,7 @@ PCK_TEST_CASE( "Validator rejects wrong schemaVersion, out-of-bounds coordinates
     // Empty flippers and duplicate IDs
     {
         auto table = makeMinimalValidTable();
-        auto dup = table.flippers[0];
+        const auto dup = table.flippers[0];
         table.flippers.push_back( dup );
         const auto validDup = tbl::validateTableDefinition( table );
         PCK_REQUIRE( !validDup.has_value() );
@@ -451,7 +451,7 @@ PCK_TEST_CASE( "Schema v1 backward compatibility and v2 ramps, upperPlayfields, 
     };
     v2.ramps.push_back( tbl::RampDefinition{
         .id = "upper_ramp",
-        .points = { { 80.0F, 220.0F, 0.0F }, { 180.0F, 160.0F, 36.0F }, { 300.0F, 480.0F, 14.0F } },
+        .points = { { .x = 80.0F, .y = 220.0F, .z = 0.0F }, { .x = 180.0F, .y = 160.0F, .z = 36.0F }, { .x = 300.0F, .y = 480.0F, .z = 14.0F } },
         .width = 36.0F,
         .wallHeight = 20.0F,
         .restitution = 0.4F,
@@ -465,7 +465,7 @@ PCK_TEST_CASE( "Schema v1 backward compatibility and v2 ramps, upperPlayfields, 
     } );
     v2.upperPlayfields.push_back( tbl::UpperPlayfieldDefinition{
         .id = "mini_pf",
-        .bounds = { { 60.0F, 120.0F }, { 260.0F, 320.0F } },
+        .bounds = {.min = { .x = 60.0F, .y = 120.0F }, .max = { .x = 260.0F, .y = 320.0F }},
         .z = 42.0F,
         .thickness = 6.0F,
         .transparent = true,
@@ -492,7 +492,7 @@ PCK_TEST_CASE( "Validator rejects invalid v2 ramps, Z elevations, camera presets
     table.plunger.zHeight = 0.0F;
     table.ramps.push_back( tbl::RampDefinition{
         .id = "bad_ramp",
-        .points = { { 100.0F, 200.0F, -1.0F }, { 100.0F, 200.0F, 20.0F } },
+        .points = { { .x = 100.0F, .y = 200.0F, .z = -1.0F }, { .x = 100.0F, .y = 200.0F, .z = 20.0F } },
         .width = 18.0F, // <= 2 * ballRadius (20)
         .wallHeight = 0.0F,
         .restitution = 1.5F,
@@ -500,7 +500,7 @@ PCK_TEST_CASE( "Validator rejects invalid v2 ramps, Z elevations, camera presets
     } );
     table.upperPlayfields.push_back( tbl::UpperPlayfieldDefinition{
         .id = "bad_upper",
-        .bounds = { { 350.0F, 100.0F }, { 450.0F, 300.0F } }, // outside width=400
+        .bounds = {.min = { .x = 350.0F, .y = 100.0F }, .max = { .x = 450.0F, .y = 300.0F }}, // outside width=400
         .z = 0.0F,
         .thickness = -1.0F,
         .opacity = 1.2F,

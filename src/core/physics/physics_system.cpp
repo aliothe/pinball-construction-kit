@@ -18,14 +18,13 @@ constexpr float kMinEventImpactSpeed = 1.0F;
 constexpr float kPositionSlop = 1.0e-4F;
 constexpr float kFloorBounceStopSpeed = 45.0F;
 
-[[nodiscard]] math::Vec2 clampSpeed( math::Vec2 v, float maxSpeed ) noexcept
+[[nodiscard]] math::Vec2 clampSpeed(const math::Vec2 v, const float maxSpeed ) noexcept
 {
     if( maxSpeed <= 0.0F )
     {
         return {};
     }
-    const float speedSq = math::lengthSquared( v );
-    if( speedSq > maxSpeed * maxSpeed )
+    if(const float speedSq = math::lengthSquared( v ); speedSq > maxSpeed * maxSpeed )
     {
         return v * ( maxSpeed / std::sqrt( speedSq ) );
     }
@@ -38,7 +37,7 @@ struct BallEntry
     Transform2D* transform{};
     Velocity2D* velocity{};
     Ball* ball{};
-    PhysicsMaterial material{ 0.95F, 0.02F, 0.0F };
+    PhysicsMaterial material{ .restitution = 0.95F, .friction = 0.02F, .kickImpulse = 0.0F };
 };
 
 struct RampProjection
@@ -52,7 +51,7 @@ struct RampProjection
     math::Vec2 tangentXY{};
 };
 
-[[nodiscard]] std::optional<RampProjection> projectOntoRamp( math::Vec2 pos, const RampSurface& ramp ) noexcept
+[[nodiscard]] std::optional<RampProjection> projectOntoRamp(const math::Vec2 pos, const RampSurface& ramp ) noexcept
 {
     if( ramp.points.size() < 2U )
     {
@@ -74,8 +73,7 @@ struct RampProjection
         const float t = math::clamp( math::dot( pos - p0, seg ) / segLenSq, 0.0F, 1.0F );
         const math::Vec2 closest = p0 + seg * t;
         const math::Vec2 diff = pos - closest;
-        const float distSq = math::lengthSquared( diff );
-        if( !best.has_value() || distSq < best->distSq )
+        if(const float distSq = math::lengthSquared( diff ); !best.has_value() || distSq < best->distSq )
         {
             best = RampProjection{
                 .segIdx = i,
@@ -91,7 +89,7 @@ struct RampProjection
     return best;
 }
 
-[[nodiscard]] float resolveFloorBounce( float vz, float restitution ) noexcept
+[[nodiscard]] float resolveFloorBounce(const float vz, const float restitution ) noexcept
 {
     if( vz >= 0.0F )
     {
@@ -108,7 +106,7 @@ struct StaticColliderCandidate
     PhysicsMaterial material{};
 };
 
-[[nodiscard]] PhysicsMaterial lookupMaterial( const ecs::Registry& registry, ecs::Entity entity ) noexcept
+[[nodiscard]] PhysicsMaterial lookupMaterial( const ecs::Registry& registry, const ecs::Entity entity ) noexcept
 {
     if( const auto* mat = registry.tryGet<PhysicsMaterial>( entity ) )
     {
@@ -118,11 +116,11 @@ struct StaticColliderCandidate
 }
 
 [[nodiscard]] std::optional<StaticColliderCandidate> findEarliestStaticHit( const ecs::Registry& registry,
-                                                                            math::Vec2 pos, math::Vec2 delta,
-                                                                            math::Vec2 vel, const Ball& ball )
+                                                                            const math::Vec2 pos, const math::Vec2 delta,
+                                                                            const math::Vec2 vel, const Ball& ball )
 {
     std::optional<StaticColliderCandidate> best;
-    const auto consider = [&]( ecs::Entity entity, const std::optional<SweepHit>& hit ) {
+    const auto consider = [&](const ecs::Entity entity, const std::optional<SweepHit>& hit ) {
         if( !hit.has_value() )
         {
             return;
@@ -130,39 +128,39 @@ struct StaticColliderCandidate
         if( !best.has_value() || hit->toi < best->hit.toi ||
             ( hit->toi == best->hit.toi && hit->penetration > best->hit.penetration ) )
         {
-            best = StaticColliderCandidate{ entity, *hit, lookupMaterial( registry, entity ) };
+            best = StaticColliderCandidate{ .entity = entity, .hit = *hit, .material = lookupMaterial( registry, entity ) };
         }
     };
 
-    registry.each<SegmentCollider>( [&]( ecs::Entity entity, const SegmentCollider& seg ) {
+    registry.each<SegmentCollider>( [&](const ecs::Entity entity, const SegmentCollider& seg ) {
         if( seg.enabled && spansOverlapZ( ball.z, ball.radius, seg.zMin, seg.zMax ) )
         {
             consider( entity, sweepCircleVsSegment( pos, delta, ball.radius, seg.start, seg.end ) );
         }
     } );
 
-    registry.each<CircleCollider>( [&]( ecs::Entity entity, const CircleCollider& circle ) {
+    registry.each<CircleCollider>( [&](const ecs::Entity entity, const CircleCollider& circle ) {
         if( circle.enabled && spansOverlapZ( ball.z, ball.radius, circle.zMin, circle.zMax ) )
         {
             consider( entity, sweepCircleVsCircle( pos, delta, ball.radius, circle.center, circle.radius ) );
         }
     } );
 
-    registry.each<CapsuleCollider>( [&]( ecs::Entity entity, const CapsuleCollider& capsule ) {
+    registry.each<CapsuleCollider>( [&](const ecs::Entity entity, const CapsuleCollider& capsule ) {
         if( capsule.enabled && spansOverlapZ( ball.z, ball.radius, capsule.zMin, capsule.zMax ) )
         {
             consider( entity, sweepCircleVsCapsule( pos, delta, ball.radius, capsule ) );
         }
     } );
 
-    registry.each<ArcCollider>( [&]( ecs::Entity entity, const ArcCollider& arc ) {
+    registry.each<ArcCollider>( [&](const ecs::Entity entity, const ArcCollider& arc ) {
         if( arc.enabled && spansOverlapZ( ball.z, ball.radius, arc.zMin, arc.zMax ) )
         {
             consider( entity, sweepCircleVsArc( pos, delta, ball.radius, arc ) );
         }
     } );
 
-    registry.each<OneWayGate>( [&]( ecs::Entity entity, const OneWayGate& gate ) {
+    registry.each<OneWayGate>( [&](const ecs::Entity entity, const OneWayGate& gate ) {
         if( !gate.enabled || !spansOverlapZ( ball.z, ball.radius, gate.zMin, gate.zMax ) )
         {
             return;
@@ -176,8 +174,7 @@ struct StaticColliderCandidate
         {
             return;
         }
-        const auto hit = sweepCircleVsSegment( pos, delta, ball.radius, gate.start, gate.end );
-        if( hit.has_value() && math::dot( hit->normal, allowedDir ) > 0.0F )
+        if(const auto hit = sweepCircleVsSegment( pos, delta, ball.radius, gate.start, gate.end ); hit.has_value() && math::dot( hit->normal, allowedDir ) > 0.0F )
         {
             consider( entity, hit );
         }
@@ -186,8 +183,8 @@ struct StaticColliderCandidate
     return best;
 }
 
-void resolveStaticContact( BallEntry& entry, const StaticColliderCandidate& candidate, const TablePhysicsConfig& config,
-                           float subDt, ecs::EventQueue& events, std::vector<ContactRecord>* outContacts )
+void resolveStaticContact(const BallEntry& entry, const StaticColliderCandidate& candidate, const TablePhysicsConfig& config,
+                           const float subDt, ecs::EventQueue& events, std::vector<ContactRecord>* outContacts )
 {
     const SweepHit& hit = candidate.hit;
     if( hit.penetration > 0.0F )
@@ -212,11 +209,10 @@ void resolveStaticContact( BallEntry& entry, const StaticColliderCandidate& cand
 
     const float jNormal = ( 1.0F + e ) * impactSpeed;
     const math::Vec2 tangentVel = entry.velocity->linear - hit.normal * vn;
-    const float tangentSpeed = math::length( tangentVel );
-    if( tangentSpeed > 1.0e-6F && candidate.material.friction > 0.0F )
+    if(const float tangentSpeed = math::length( tangentVel ); tangentSpeed > 1.0e-6F && candidate.material.friction > 0.0F )
     {
         const float frictionDrop = std::min( tangentSpeed, candidate.material.friction * jNormal );
-        entry.velocity->linear -= ( tangentVel / tangentSpeed ) * frictionDrop;
+        entry.velocity->linear -= tangentVel / tangentSpeed * frictionDrop;
     }
 
     entry.velocity->linear += hit.normal * jNormal;
@@ -228,16 +224,16 @@ void resolveStaticContact( BallEntry& entry, const StaticColliderCandidate& cand
 
     if( impactSpeed > kMinEventImpactSpeed )
     {
-        events.push( ecs::WallHitEvent{ entry.entity, candidate.entity, hit.point, impactSpeed } );
+        events.push( ecs::WallHitEvent{ .ball = entry.entity, .wall = candidate.entity, .point = hit.point, .impactSpeed = impactSpeed } );
         if( outContacts != nullptr )
         {
             outContacts->push_back(
-                ContactRecord{ entry.entity, candidate.entity, hit.point, hit.normal, impactSpeed } );
+                ContactRecord{ .ball = entry.entity, .collider = candidate.entity, .point = hit.point, .normal = hit.normal, .impactSpeed = impactSpeed } );
         }
     }
 }
 
-void resolveBallPair( BallEntry& a, BallEntry& b, const SweepHit& hit, float maxBallSpeed ) noexcept
+void resolveBallPair(const BallEntry& a, const BallEntry& b, const SweepHit& hit, const float maxBallSpeed ) noexcept
 {
     const float massA = std::max( 1.0e-4F, a.ball->mass );
     const float massB = std::max( 1.0e-4F, b.ball->mass );
@@ -276,12 +272,12 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
 
     std::vector<BallEntry> balls;
     ctx.registry.each<Transform2D, Velocity2D, Ball>(
-        [&]( ecs::Entity entity, Transform2D& tf, Velocity2D& vel, Ball& ball ) {
+        [&](const ecs::Entity entity, Transform2D& tf, Velocity2D& vel, Ball& ball ) {
             if( !ball.active || ball.captured )
             {
                 return;
             }
-            BallEntry entry{ entity, &tf, &vel, &ball, PhysicsMaterial{ 1.0F, 0.0F, 0.0F } };
+            BallEntry entry{ .entity = entity, .transform = &tf, .velocity = &vel, .ball = &ball, .material = PhysicsMaterial{ .restitution = 1.0F, .friction = 0.0F, .kickImpulse = 0.0F } };
             if( const auto* mat = ctx.registry.tryGet<PhysicsMaterial>( entity ) )
             {
                 entry.material = *mat;
@@ -312,7 +308,7 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
             {
                 ecs::Entity bestRamp = ecs::kNullEntity;
                 float bestDistSq = 0.0F;
-                ctx.registry.each<RampSurface>( [&]( ecs::Entity rampEntity, const RampSurface& ramp ) {
+                ctx.registry.each<RampSurface>( [&](const ecs::Entity rampEntity, const RampSurface& ramp ) {
                     if( !ramp.enabled || ramp.points.size() < 2U )
                     {
                         return;
@@ -322,8 +318,7 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
                     {
                         return;
                     }
-                    const float entryHalfWidth = std::max( 0.0F, 0.5F * ramp.width - entry.ball->radius * 0.25F );
-                    if( proj->distSq > entryHalfWidth * entryHalfWidth )
+                    if(const float entryHalfWidth = std::max( 0.0F, 0.5F * ramp.width - entry.ball->radius * 0.25F ); proj->distSq > entryHalfWidth * entryHalfWidth )
                     {
                         return;
                     }
@@ -358,15 +353,13 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
             bool onRamp = false;
             if( !entry.ball->activeRamp.isNull() )
             {
-                const auto* ramp = ctx.registry.tryGet<RampSurface>( entry.ball->activeRamp );
-                if( ramp == nullptr || !ramp->enabled || ramp->points.size() < 2U )
+                if(const auto* ramp = ctx.registry.tryGet<RampSurface>( entry.ball->activeRamp ); ramp == nullptr || !ramp->enabled || ramp->points.size() < 2U )
                 {
                     entry.ball->activeRamp = ecs::kNullEntity;
                 }
                 else
                 {
-                    const auto proj = projectOntoRamp( entry.transform->position, *ramp );
-                    if( !proj.has_value() )
+                    if(const auto proj = projectOntoRamp( entry.transform->position, *ramp ); !proj.has_value() )
                     {
                         entry.ball->activeRamp = ecs::kNullEntity;
                     }
@@ -375,24 +368,21 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
                         const std::size_t lastSeg = ramp->points.size() - 2U;
                         const float vAlong = math::dot( entry.velocity->linear, proj->tangentXY );
                         const float dist = std::sqrt( proj->distSq );
-                        const bool pastStart = ( proj->segIdx == 0U && proj->t <= 0.0F && vAlong < 0.0F );
-                        const bool pastEnd = ( proj->segIdx == lastSeg && proj->t >= 1.0F && vAlong > 0.0F );
-                        const bool outsideWidth = ( dist > 0.5F * ramp->width + entry.ball->radius );
-                        if( pastStart || pastEnd || outsideWidth )
+                        const bool pastStart = proj->segIdx == 0U && proj->t <= 0.0F && vAlong < 0.0F;
+                        const bool pastEnd = proj->segIdx == lastSeg && proj->t >= 1.0F && vAlong > 0.0F;
+                        if(const bool outsideWidth = dist > 0.5F * ramp->width + entry.ball->radius; pastStart || pastEnd || outsideWidth )
                         {
                             entry.ball->activeRamp = ecs::kNullEntity;
                         }
                         else
                         {
                             onRamp = true;
-                            const float maxLat = std::max( 0.0F, 0.5F * ramp->width - entry.ball->radius );
-                            if( dist > maxLat && dist > 1.0e-5F )
+                            if(const float maxLat = std::max( 0.0F, 0.5F * ramp->width - entry.ball->radius ); dist > maxLat && dist > 1.0e-5F )
                             {
                                 const math::Vec2 railNormal =
                                     ( entry.transform->position - proj->closestXY ) / dist;
                                 entry.transform->position = proj->closestXY + railNormal * maxLat;
-                                const float vOut = math::dot( entry.velocity->linear, railNormal );
-                                if( vOut > 0.0F )
+                                if(const float vOut = math::dot( entry.velocity->linear, railNormal ); vOut > 0.0F )
                                 {
                                     const float rBounce = 1.0F + math::clamp( ramp->restitution, 0.0F, 1.0F );
                                     entry.velocity->linear -= railNormal * ( rBounce * vOut );
@@ -460,7 +450,7 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
                 }
                 entry.transform->position += delta * hit->hit.toi;
                 resolveStaticContact( entry, *hit, config, subDt, ctx.events, outContacts );
-                remaining *= ( 1.0F - hit->hit.toi );
+                remaining *= 1.0F - hit->hit.toi;
             }
         }
 
@@ -499,10 +489,9 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
                 {
                     SweepHit currentHit = *hit;
                     const math::Vec2 diff = balls[i].transform->position - balls[j].transform->position;
-                    const float dist = math::length( diff );
-                    if( dist < combinedR )
+                    if(const float dist = math::length( diff ); dist < combinedR )
                     {
-                        currentHit.normal = dist > 1.0e-6F ? ( diff / dist ) : hit->normal;
+                        currentHit.normal = dist > 1.0e-6F ? diff / dist : hit->normal;
                         currentHit.penetration = combinedR - dist;
                     }
                     else
@@ -518,7 +507,7 @@ void stepPhysicsImpl( ecs::StepContext& ctx, const TablePhysicsConfig& config, s
 
 } // namespace
 
-void applyNudges( ecs::StepContext& ctx, const TablePhysicsConfig& config, NudgeState& nudgeState )
+void applyNudges(const ecs::StepContext& ctx, const TablePhysicsConfig& config, NudgeState& nudgeState )
 {
     if( ctx.dt > 0.0F && std::isfinite( ctx.dt ) && config.nudgeDecayPerSec > 0.0F )
     {
@@ -558,8 +547,7 @@ void applyNudges( ecs::StepContext& ctx, const TablePhysicsConfig& config, Nudge
         return;
     }
 
-    const math::Vec2 impulse = math::normalized( impulseDir ) * config.nudgeImpulse;
-    if( math::lengthSquared( impulse ) > 0.0F )
+    if(const math::Vec2 impulse = math::normalized( impulseDir ) * config.nudgeImpulse; math::lengthSquared( impulse ) > 0.0F )
     {
         ctx.registry.each<Velocity2D, Ball>( [&]( ecs::Entity, Velocity2D& vel, const Ball& ball ) {
             if( ball.active && !ball.captured )

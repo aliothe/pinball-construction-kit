@@ -78,13 +78,13 @@ struct FixedStepPlan
 
 /// Adds `frameDelta` to `accumulator` and returns how many `fixedDt` ticks to run (at most
 /// `maxSteps`). Backlog beyond `maxSteps` is discarded to avoid a runaway catch-up loop.
-[[nodiscard]] constexpr FixedStepPlan planFixedSteps( float accumulator, float frameDelta, float fixedDt,
-                                                      std::uint32_t maxSteps ) noexcept
+[[nodiscard]] constexpr FixedStepPlan planFixedSteps(const float accumulator, const float frameDelta, const float fixedDt,
+                                                      const std::uint32_t maxSteps ) noexcept
 {
     float acc = accumulator + ( frameDelta > 0.0F ? frameDelta : 0.0F );
     if( fixedDt <= 0.0F )
     {
-        return { 0U, acc };
+        return { .steps = 0U, .remainder = acc };
     }
     std::uint32_t steps = 0;
     while( acc >= fixedDt && steps < maxSteps )
@@ -92,7 +92,7 @@ struct FixedStepPlan
         acc -= fixedDt;
         ++steps;
     }
-    return { steps, acc >= fixedDt ? 0.0F : acc };
+    return { .steps = steps, .remainder = acc >= fixedDt ? 0.0F : acc };
 }
 
 } // namespace pck::core::ecs

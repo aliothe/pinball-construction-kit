@@ -59,11 +59,11 @@ struct PlayfieldConfig
 
 struct ThemeConfig
 {
-    Color backgroundColor{ 14U, 18U, 32U, 255U };
-    Color primaryColor{ 235U, 75U, 105U, 255U };
-    Color accentColor{ 255U, 205U, 65U, 255U };
-    Color railColor{ 180U, 200U, 225U, 255U };
-    Color textColor{ 245U, 248U, 255U, 255U };
+    Color backgroundColor{ .r = 14U, .g = 18U, .b = 32U, .a = 255U };
+    Color primaryColor{ .r = 235U, .g = 75U, .b = 105U, .a = 255U };
+    Color accentColor{ .r = 255U, .g = 205U, .b = 65U, .a = 255U };
+    Color railColor{ .r = 180U, .g = 200U, .b = 225U, .a = 255U };
+    Color textColor{ .r = 245U, .g = 248U, .b = 255U, .a = 255U };
     std::optional<std::string> backgroundAssetKey{};
     std::optional<std::string> spriteAtlasAssetKey{};
 

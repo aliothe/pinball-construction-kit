@@ -62,7 +62,7 @@ void resetToAttract( const table::TableDefinition& table, const mechanics::Table
                      ecs::Registry& registry, GameState& state, physics::NudgeState& nudgeState );
 
 /// Advances game rules, scoring, combos, multipliers, extra ball, multiball, tilt, and ball lifecycle.
-void stepRules( ecs::StepContext& ctx, const table::TableDefinition& table, const mechanics::TableWorldHandle& world,
+void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table, const mechanics::TableWorldHandle& world,
                 GameState& state, physics::NudgeState& nudgeState );
 
 /// Pure deterministic lamp intensity evaluation for a given pattern, phase, and hit-flash timer.

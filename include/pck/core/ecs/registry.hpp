@@ -50,7 +50,7 @@ public:
 
     /// Adds or replaces the component of `entity`; returns a reference valid until the next structural change.
     template <typename... Args>
-    T& emplace( Entity entity, Args&&... args )
+    T& emplace(const Entity entity, Args&&... args )
     {
         if( T* existing = tryGet( entity ) )
         {
@@ -67,22 +67,22 @@ public:
         return dense_.back();
     }
 
-    [[nodiscard]] bool has( Entity entity ) const noexcept { return find( entity ) != kAbsent; }
+    [[nodiscard]] bool has(const Entity entity ) const noexcept { return find( entity ) != kAbsent; }
 
-    [[nodiscard]] T* tryGet( Entity entity ) noexcept
+    [[nodiscard]] T* tryGet(const Entity entity ) noexcept
     {
         const std::uint32_t pos = find( entity );
         return pos == kAbsent ? nullptr : &dense_[pos];
     }
 
-    [[nodiscard]] const T* tryGet( Entity entity ) const noexcept
+    [[nodiscard]] const T* tryGet(const Entity entity ) const noexcept
     {
         const std::uint32_t pos = find( entity );
         return pos == kAbsent ? nullptr : &dense_[pos];
     }
 
     /// Removes the component with swap-and-pop; returns false when absent.
-    bool remove( Entity entity ) override
+    bool remove(const Entity entity ) override
     {
         const std::uint32_t pos = find( entity );
         if( pos == kAbsent )
@@ -117,14 +117,14 @@ public:
 private:
     static constexpr std::uint32_t kAbsent = Entity::kInvalidIndex;
 
-    [[nodiscard]] std::uint32_t find( Entity entity ) const noexcept
+    [[nodiscard]] std::uint32_t find(const Entity entity ) const noexcept
     {
         if( entity.isNull() || entity.index >= sparse_.size() )
         {
             return kAbsent;
         }
         const std::uint32_t pos = sparse_[entity.index];
-        return ( pos == kAbsent || entities_[pos] != entity ) ? kAbsent : pos;
+        return pos == kAbsent || entities_[pos] != entity ? kAbsent : pos;
     }
 
     std::vector<T> dense_;
@@ -184,7 +184,7 @@ public:
     }
 
     template <typename T>
-    [[nodiscard]] bool has( Entity entity ) const noexcept
+    [[nodiscard]] bool has(const Entity entity ) const noexcept
     {
         return tryGet<T>( entity ) != nullptr;
     }
@@ -205,8 +205,7 @@ public:
     {
         static_assert( sizeof...( Ts ) > 0, "each requires at least one component type" );
         const auto pools = std::make_tuple( self.template findPool<Ts>()... );
-        const bool allPresent = std::apply( []( const auto*... p ) { return ( ( p != nullptr ) && ... ); }, pools );
-        if( !allPresent )
+        if(const bool allPresent = std::apply( []( const auto*... p ) { return ( ( p != nullptr ) && ... ); }, pools ); !allPresent )
         {
             return;
         }
@@ -281,7 +280,7 @@ public:
     [[nodiscard]] std::vector<Entity> entities() const
     {
         std::vector<Entity> result;
-        registry_->template each<Ts...>( [&result]( Entity e, const auto&... ) { result.push_back( e ); } );
+        registry_->template each<Ts...>( [&result](const Entity e, const auto&... ) { result.push_back( e ); } );
         return result;
     }
 

@@ -11,7 +11,7 @@ namespace pck::core::snapshot
 namespace
 {
 
-[[nodiscard]] float flashIntensityFromTimer( float timer ) noexcept
+[[nodiscard]] float flashIntensityFromTimer(const float timer ) noexcept
 {
     return timer > 0.0F ? std::min( 1.0F, timer / 0.18F ) : 0.0F;
 }
@@ -19,7 +19,7 @@ namespace
 } // namespace
 
 RenderSnapshot buildRenderSnapshot( const ecs::Registry& registry, const rules::GameState& state,
-                                    std::uint64_t tickIndex )
+                                    const std::uint64_t tickIndex )
 {
     RenderSnapshot snap{};
     snap.tickIndex = tickIndex;

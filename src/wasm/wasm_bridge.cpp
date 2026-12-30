@@ -45,14 +45,14 @@ std::uint32_t& nextHandleId() noexcept
     return nextId;
 }
 
-[[nodiscard]] WasmEngineInstance* findInstance( std::uint32_t handle )
+[[nodiscard]] WasmEngineInstance* findInstance(const std::uint32_t handle )
 {
     auto& instances = instanceRegistry();
     const auto it = instances.find( handle );
     return it == instances.end() ? nullptr : it->second.get();
 }
 
-void appendJsonString( std::string& out, std::string_view text )
+void appendJsonString( std::string& out, const std::string_view text )
 {
     out.push_back( '"' );
     for( const char ch : text )
@@ -96,7 +96,7 @@ void appendJsonString( std::string& out, std::string_view text )
     out.push_back( '"' );
 }
 
-void appendJsonFloat( std::string& out, float value )
+void appendJsonFloat( std::string& out, const float value )
 {
     if( !std::isfinite( value ) || value == 0.0F )
     {
@@ -104,8 +104,7 @@ void appendJsonFloat( std::string& out, float value )
         return;
     }
     std::array<char, 64> buf{};
-    const auto [ptr, ec] = std::to_chars( buf.data(), buf.data() + buf.size(), static_cast<double>( value ) );
-    if( ec == std::errc{} )
+    if(const auto [ptr, ec] = std::to_chars( buf.data(), buf.data() + buf.size(), static_cast<double>( value ) ); ec == std::errc{} )
     {
         out.append( buf.data(), ptr );
     }
@@ -115,11 +114,10 @@ void appendJsonFloat( std::string& out, float value )
     }
 }
 
-void appendJsonUint( std::string& out, std::uint64_t value )
+void appendJsonUint( std::string& out, const std::uint64_t value )
 {
     std::array<char, 32> buf{};
-    const auto [ptr, ec] = std::to_chars( buf.data(), buf.data() + buf.size(), value );
-    if( ec == std::errc{} )
+    if(const auto [ptr, ec] = std::to_chars( buf.data(), buf.data() + buf.size(), value ); ec == std::errc{} )
     {
         out.append( buf.data(), ptr );
     }
@@ -129,12 +127,12 @@ void appendJsonUint( std::string& out, std::uint64_t value )
     }
 }
 
-void appendJsonBool( std::string& out, bool value )
+void appendJsonBool( std::string& out, const bool value )
 {
     out.append( value ? "true" : "false" );
 }
 
-void appendJsonVec2( std::string& out, pck::core::math::Vec2 v )
+void appendJsonVec2( std::string& out, const pck::core::math::Vec2 v )
 {
     out.append( "{\"x\":" );
     appendJsonFloat( out, v.x );
@@ -143,7 +141,7 @@ void appendJsonVec2( std::string& out, pck::core::math::Vec2 v )
     out.push_back( '}' );
 }
 
-[[nodiscard]] std::string_view phaseName( pck::core::snapshot::GamePhase phase ) noexcept
+[[nodiscard]] std::string_view phaseName(const pck::core::snapshot::GamePhase phase ) noexcept
 {
     using pck::core::snapshot::GamePhase;
     switch( phase )
@@ -162,12 +160,12 @@ void appendJsonVec2( std::string& out, pck::core::math::Vec2 v )
     return "Attract";
 }
 
-[[nodiscard]] std::string_view flipperSideName( pck::core::table::FlipperSide side ) noexcept
+[[nodiscard]] std::string_view flipperSideName(const pck::core::table::FlipperSide side ) noexcept
 {
     return side == pck::core::table::FlipperSide::Left ? "Left" : "Right";
 }
 
-[[nodiscard]] std::string_view targetKindName( pck::core::table::TargetKind kind ) noexcept
+[[nodiscard]] std::string_view targetKindName(const pck::core::table::TargetKind kind ) noexcept
 {
     return kind == pck::core::table::TargetKind::Standup ? "Standup" : "Drop";
 }
@@ -199,7 +197,7 @@ void appendJsonArray( std::string& out, const Range& items, EmitFn&& emit )
     out.append( ",\"elapsedSeconds\":" );
     appendJsonFloat( out, snap.elapsedSeconds );
 
-    out.append( ",\"hud\":{\"score\":" );
+    out.append( R"(,"hud":{"score":)" );
     appendJsonUint( out, snap.hud.score );
     out.append( ",\"highScore\":" );
     appendJsonUint( out, snap.hud.highScore );
@@ -231,7 +229,7 @@ void appendJsonArray( std::string& out, const Range& items, EmitFn&& emit )
 
     out.append( ",\"balls\":" );
     appendJsonArray( out, snap.balls, []( std::string& buf, const auto& b ) {
-        buf.append( "{\"position\":{\"x\":" );
+        buf.append( R"({"position":{"x":)" );
         appendJsonFloat( buf, b.position.x );
         buf.append( ",\"y\":" );
         appendJsonFloat( buf, b.position.y );
@@ -239,7 +237,7 @@ void appendJsonArray( std::string& out, const Range& items, EmitFn&& emit )
         appendJsonFloat( buf, b.z );
         buf.append( "},\"radius\":" );
         appendJsonFloat( buf, b.radius );
-        buf.append( ",\"velocity\":{\"x\":" );
+        buf.append( R"(,"velocity":{"x":)" );
         appendJsonFloat( buf, b.velocity.x );
         buf.append( ",\"y\":" );
         appendJsonFloat( buf, b.velocity.y );
@@ -402,12 +400,12 @@ std::uint32_t pck_engine_create()
     return handle;
 }
 
-void pck_engine_destroy( std::uint32_t handle )
+void pck_engine_destroy(const std::uint32_t handle )
 {
     instanceRegistry().erase( handle );
 }
 
-int pck_engine_load_table_json( std::uint32_t handle, const char* json )
+int pck_engine_load_table_json(const std::uint32_t handle, const char* json )
 {
     auto* inst = findInstance( handle );
     if( inst == nullptr )
@@ -419,8 +417,7 @@ int pck_engine_load_table_json( std::uint32_t handle, const char* json )
         inst->lastError = "null JSON pointer";
         return 0;
     }
-    auto res = inst->engine.loadTableJson( std::string_view{ json } );
-    if( !res.has_value() )
+    if(auto res = inst->engine.loadTableJson( std::string_view{ json } ); !res.has_value() )
     {
         inst->lastError = std::move( res.error() );
         return 0;
@@ -431,13 +428,13 @@ int pck_engine_load_table_json( std::uint32_t handle, const char* json )
     return 1;
 }
 
-const char* pck_engine_last_error( std::uint32_t handle )
+const char* pck_engine_last_error(const std::uint32_t handle )
 {
     const auto* inst = findInstance( handle );
     return inst == nullptr ? "invalid engine handle" : inst->lastError.c_str();
 }
 
-void pck_engine_start_game( std::uint32_t handle )
+void pck_engine_start_game(const std::uint32_t handle )
 {
     if( auto* inst = findInstance( handle ) )
     {
@@ -446,7 +443,7 @@ void pck_engine_start_game( std::uint32_t handle )
     }
 }
 
-void pck_engine_reset_game( std::uint32_t handle )
+void pck_engine_reset_game(const std::uint32_t handle )
 {
     if( auto* inst = findInstance( handle ) )
     {
@@ -455,34 +452,34 @@ void pck_engine_reset_game( std::uint32_t handle )
     }
 }
 
-void pck_engine_set_input( std::uint32_t handle, int leftFlipperHeld, int rightFlipperHeld, float plungerPull,
-                           int plungerReleased, int nudgeLeft, int nudgeRight, int nudgeUp, int startPressed,
-                           int restartPressed )
+void pck_engine_set_input(const std::uint32_t handle, const int leftFlipperHeld, const int rightFlipperHeld, const float plungerPull,
+                           const int plungerReleased, const int nudgeLeft, const int nudgeRight, const int nudgeUp, const int startPressed,
+                           const int restartPressed )
 {
     if( auto* inst = findInstance( handle ) )
     {
-        inst->input.leftFlipperHeld = ( leftFlipperHeld != 0 );
-        inst->input.rightFlipperHeld = ( rightFlipperHeld != 0 );
+        inst->input.leftFlipperHeld = leftFlipperHeld != 0;
+        inst->input.rightFlipperHeld = rightFlipperHeld != 0;
         inst->input.plungerPull = std::isfinite( plungerPull ) ? plungerPull : 0.0F;
-        inst->input.plungerReleased = ( plungerReleased != 0 );
-        inst->input.nudgeLeft = ( nudgeLeft != 0 );
-        inst->input.nudgeRight = ( nudgeRight != 0 );
-        inst->input.nudgeUp = ( nudgeUp != 0 );
-        inst->input.startPressed = ( startPressed != 0 );
-        inst->input.restartPressed = ( restartPressed != 0 );
+        inst->input.plungerReleased = plungerReleased != 0;
+        inst->input.nudgeLeft = nudgeLeft != 0;
+        inst->input.nudgeRight = nudgeRight != 0;
+        inst->input.nudgeUp = nudgeUp != 0;
+        inst->input.startPressed = startPressed != 0;
+        inst->input.restartPressed = restartPressed != 0;
     }
 }
 
-std::uint32_t pck_engine_step( std::uint32_t handle, float deltaSeconds )
+std::uint32_t pck_engine_step(const std::uint32_t handle, const float deltaSeconds )
 {
     auto* inst = findInstance( handle );
     if( inst == nullptr || !std::isfinite( deltaSeconds ) || deltaSeconds <= 0.0F )
     {
         return 0U;
     }
-    const auto plan = pck::core::ecs::planFixedSteps( inst->accumulator, deltaSeconds, kFixedStepDt, kMaxStepsPerCall );
-    inst->accumulator = plan.remainder;
-    for( std::uint32_t i = 0U; i < plan.steps; ++i )
+    const auto [steps, remainder] = pck::core::ecs::planFixedSteps( inst->accumulator, deltaSeconds, kFixedStepDt, kMaxStepsPerCall );
+    inst->accumulator = remainder;
+    for( std::uint32_t i = 0U; i < steps; ++i )
     {
         inst->engine.step( kFixedStepDt, inst->input );
         if( inst->input.plungerReleased )
@@ -491,10 +488,10 @@ std::uint32_t pck_engine_step( std::uint32_t handle, float deltaSeconds )
             inst->input.plungerPull = 0.0F;
         }
     }
-    return plan.steps;
+    return steps;
 }
 
-const char* pck_engine_render_snapshot_json( std::uint32_t handle )
+const char* pck_engine_render_snapshot_json(const std::uint32_t handle )
 {
     auto* inst = findInstance( handle );
     if( inst == nullptr )
@@ -505,7 +502,7 @@ const char* pck_engine_render_snapshot_json( std::uint32_t handle )
     return inst->cachedSnapshotJson.c_str();
 }
 
-const char* pck_engine_drain_audio_cues_json( std::uint32_t handle )
+const char* pck_engine_drain_audio_cues_json(const std::uint32_t handle )
 {
     auto* inst = findInstance( handle );
     if( inst == nullptr )

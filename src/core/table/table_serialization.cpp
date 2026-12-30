@@ -25,10 +25,10 @@ using ParseResult = std::expected<T, TableParseError>;
 
 [[nodiscard]] std::unexpected<TableParseError> failAt( const JsonValue& node, std::string path, std::string message )
 {
-    return std::unexpected( TableParseError{ std::move( message ), node.line, node.column, std::move( path ) } );
+    return std::unexpected( TableParseError{ .message = std::move( message ), .line = node.line, .column = node.column, .path = std::move( path ) } );
 }
 
-[[nodiscard]] ParseResult<const JsonObject*> expectObject( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<const JsonObject*> expectObject( const JsonValue& node, const std::string_view path )
 {
     const auto* obj = std::get_if<JsonObject>( &node.value );
     if( obj == nullptr )
@@ -38,7 +38,7 @@ using ParseResult = std::expected<T, TableParseError>;
     return obj;
 }
 
-[[nodiscard]] ParseResult<const JsonArray*> expectArray( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<const JsonArray*> expectArray( const JsonValue& node, const std::string_view path )
 {
     const auto* arr = std::get_if<JsonArray>( &node.value );
     if( arr == nullptr )
@@ -60,7 +60,7 @@ using ParseResult = std::expected<T, TableParseError>;
     return field;
 }
 
-[[nodiscard]] ParseResult<std::string> parseString( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<std::string> parseString( const JsonValue& node, const std::string_view path )
 {
     const auto* s = std::get_if<std::string>( &node.value );
     if( s == nullptr )
@@ -70,7 +70,7 @@ using ParseResult = std::expected<T, TableParseError>;
     return *s;
 }
 
-[[nodiscard]] ParseResult<bool> parseBool( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<bool> parseBool( const JsonValue& node, const std::string_view path )
 {
     const auto* b = std::get_if<bool>( &node.value );
     if( b == nullptr )
@@ -80,14 +80,14 @@ using ParseResult = std::expected<T, TableParseError>;
     return *b;
 }
 
-[[nodiscard]] ParseResult<float> parseFloat( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<float> parseFloat( const JsonValue& node, const std::string_view path )
 {
     const auto* d = std::get_if<double>( &node.value );
     if( d == nullptr )
     {
         return failAt( node, std::string( path ), "expected number" );
     }
-    const float f = static_cast<float>( *d );
+    const auto f = static_cast<float>( *d );
     if( !std::isfinite( f ) )
     {
         return failAt( node, std::string( path ), "number overflows finite float range" );
@@ -95,7 +95,7 @@ using ParseResult = std::expected<T, TableParseError>;
     return f;
 }
 
-[[nodiscard]] ParseResult<std::uint32_t> parseUint32( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<std::uint32_t> parseUint32( const JsonValue& node, const std::string_view path )
 {
     const auto* d = std::get_if<double>( &node.value );
     if( d == nullptr )
@@ -110,7 +110,7 @@ using ParseResult = std::expected<T, TableParseError>;
     return static_cast<std::uint32_t>( *d );
 }
 
-[[nodiscard]] ParseResult<std::uint8_t> parseUint8( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<std::uint8_t> parseUint8( const JsonValue& node, const std::string_view path )
 {
     auto val = parseUint32( node, path );
     if( !val )
@@ -124,9 +124,9 @@ using ParseResult = std::expected<T, TableParseError>;
     return static_cast<std::uint8_t>( *val );
 }
 
-[[nodiscard]] std::optional<std::uint8_t> parseHexByte( char hi, char lo ) noexcept
+[[nodiscard]] std::optional<std::uint8_t> parseHexByte(const char hi, const char lo ) noexcept
 {
-    auto hexVal = []( char ch ) -> std::optional<std::uint8_t> {
+    auto hexVal = [](const char ch ) -> std::optional<std::uint8_t> {
         if( ch >= '0' && ch <= '9' )
         {
             return static_cast<std::uint8_t>( ch - '0' );
@@ -150,7 +150,7 @@ using ParseResult = std::expected<T, TableParseError>;
     return static_cast<std::uint8_t>( ( *h << 4U ) | *l );
 }
 
-[[nodiscard]] ParseResult<Color> parseColor( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<Color> parseColor( const JsonValue& node, const std::string_view path )
 {
     if( const auto* str = std::get_if<std::string>( &node.value ) )
     {
@@ -161,7 +161,7 @@ using ParseResult = std::expected<T, TableParseError>;
         const auto r = parseHexByte( ( *str )[1], ( *str )[2] );
         const auto g = parseHexByte( ( *str )[3], ( *str )[4] );
         const auto b = parseHexByte( ( *str )[5], ( *str )[6] );
-        std::optional<std::uint8_t> a = std::uint8_t{ 255U };
+        std::optional a = std::uint8_t{ 255U };
         if( str->size() == 9U )
         {
             a = parseHexByte( ( *str )[7], ( *str )[8] );
@@ -170,7 +170,7 @@ using ParseResult = std::expected<T, TableParseError>;
         {
             return failAt( node, std::string( path ), "invalid hex digits in color string" );
         }
-        return Color{ *r, *g, *b, *a };
+        return Color{ .r = *r, .g = *g, .b = *b, .a = *a };
     }
     return failAt( node, std::string( path ), "expected color hex string '#RRGGBB' or '#RRGGBBAA'" );
 }
@@ -201,7 +201,7 @@ using ParseResult = std::expected<T, TableParseError>;
     {
         return std::unexpected( std::move( y.error() ) );
     }
-    return math::Vec2{ *x, *y };
+    return math::Vec2{ .x = *x, .y = *y };
 }
 
 [[nodiscard]] ParseResult<math::Rect> parseRect( const JsonValue& node, std::string_view path )
@@ -230,7 +230,7 @@ using ParseResult = std::expected<T, TableParseError>;
     {
         return std::unexpected( std::move( maxPt.error() ) );
     }
-    return math::Rect{ *minPt, *maxPt };
+    return math::Rect{ .min = *minPt, .max = *maxPt };
 }
 
 template <typename T, typename ParserFn>
@@ -288,7 +288,7 @@ template <typename T, typename ParserFn>
     {
         return std::unexpected( std::move( z.error() ) );
     }
-    return math::Vec3{ *x, *y, *z };
+    return math::Vec3{ .x = *x, .y = *y, .z = *z };
 }
 
 [[nodiscard]] ParseResult<CameraPreset> parseCameraPreset( const JsonValue& node, std::string_view path )
@@ -720,7 +720,7 @@ template <typename T, typename ParserFn>
     return g;
 }
 
-[[nodiscard]] ParseResult<FlipperSide> parseFlipperSide( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<FlipperSide> parseFlipperSide( const JsonValue& node, const std::string_view path )
 {
     auto s = parseString( node, path );
     if( !s )
@@ -1065,7 +1065,7 @@ template <typename T, typename ParserFn>
     return s;
 }
 
-[[nodiscard]] ParseResult<TargetKind> parseTargetKind( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<TargetKind> parseTargetKind( const JsonValue& node, const std::string_view path )
 {
     auto s = parseString( node, path );
     if( !s )
@@ -1382,7 +1382,7 @@ template <typename T, typename ParserFn>
     return sc;
 }
 
-[[nodiscard]] ParseResult<DrainDefinition> parseDrain( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<DrainDefinition> parseDrain( const JsonValue& node, const std::string_view path )
 {
     if( auto obj = expectObject( node, path ); !obj )
     {
@@ -1396,7 +1396,7 @@ template <typename T, typename ParserFn>
     return DrainDefinition{ *r };
 }
 
-[[nodiscard]] ParseResult<LampMode> parseLampMode( const JsonValue& node, std::string_view path )
+[[nodiscard]] ParseResult<LampMode> parseLampMode( const JsonValue& node, const std::string_view path )
 {
     auto s = parseString( node, path );
     if( !s )
@@ -1795,17 +1795,17 @@ template <typename T, typename ElemParser>
 
 [[nodiscard]] JsonValue makeNumber( double v ) noexcept
 {
-    return JsonValue{ v, 1U, 1U };
+    return JsonValue{ .value = v, .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue makeString( std::string s )
 {
-    return JsonValue{ std::move( s ), 1U, 1U };
+    return JsonValue{ .value = std::move( s ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue makeBool( bool b ) noexcept
 {
-    return JsonValue{ b, 1U, 1U };
+    return JsonValue{ .value = b, .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] std::string formatColorHex( Color c )
@@ -1817,21 +1817,21 @@ template <typename T, typename ElemParser>
     return std::format( "#{:02X}{:02X}{:02X}{:02X}", c.r, c.g, c.b, c.a );
 }
 
-[[nodiscard]] JsonValue toJson( math::Vec2 v )
+[[nodiscard]] JsonValue toJson(const math::Vec2 v )
 {
     JsonObject obj;
-    obj.emplace_back( "x", makeNumber( static_cast<double>( v.x ) ) );
-    obj.emplace_back( "y", makeNumber( static_cast<double>( v.y ) ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    obj.emplace_back( "x", makeNumber( v.x ) );
+    obj.emplace_back( "y", makeNumber( v.y ) );
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
-[[nodiscard]] JsonValue toJson( math::Vec3 v )
+[[nodiscard]] JsonValue toJson(const math::Vec3 v )
 {
     JsonObject obj;
-    obj.emplace_back( "x", makeNumber( static_cast<double>( v.x ) ) );
-    obj.emplace_back( "y", makeNumber( static_cast<double>( v.y ) ) );
-    obj.emplace_back( "z", makeNumber( static_cast<double>( v.z ) ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    obj.emplace_back( "x", makeNumber( v.x ) );
+    obj.emplace_back( "y", makeNumber( v.y ) );
+    obj.emplace_back( "z", makeNumber( v.z ) );
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const math::Rect& r )
@@ -1839,7 +1839,7 @@ template <typename T, typename ElemParser>
     JsonObject obj;
     obj.emplace_back( "min", toJson( r.min ) );
     obj.emplace_back( "max", toJson( r.max ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const CameraPreset& cam )
@@ -1850,7 +1850,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "distance", makeNumber( cam.distance ) );
     obj.emplace_back( "fovDeg", makeNumber( cam.fovDeg ) );
     obj.emplace_back( "followBall", makeBool( cam.followBall ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const PlayfieldConfig& pf )
@@ -1869,7 +1869,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "ballSaveSeconds", makeNumber( pf.ballSaveSeconds ) );
     obj.emplace_back( "playfieldDepth", makeNumber( pf.playfieldDepth ) );
     obj.emplace_back( "defaultCamera", toJson( pf.defaultCamera ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const ThemeConfig& t )
@@ -1888,7 +1888,7 @@ template <typename T, typename ElemParser>
     {
         obj.emplace_back( "spriteAtlasAssetKey", makeString( *t.spriteAtlasAssetKey ) );
     }
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const WallDefinition& w )
@@ -1902,7 +1902,7 @@ template <typename T, typename ElemParser>
     {
         pts.push_back( toJson( pt ) );
     }
-    obj.emplace_back( "polyline", JsonValue{ std::move( pts ), 1U, 1U } );
+    obj.emplace_back( "polyline", JsonValue{ .value = std::move( pts ), .line = 1U, .column = 1U } );
     obj.emplace_back( "restitution", makeNumber( w.restitution ) );
     obj.emplace_back( "friction", makeNumber( w.friction ) );
     if( w.color )
@@ -1915,7 +1915,7 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( w.z ) );
     obj.emplace_back( "height", makeNumber( w.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const ArcWallDefinition& a )
@@ -1930,7 +1930,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "friction", makeNumber( a.friction ) );
     obj.emplace_back( "z", makeNumber( a.z ) );
     obj.emplace_back( "height", makeNumber( a.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const OneWayGateDefinition& g )
@@ -1942,7 +1942,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "allowedDirection", toJson( g.allowedDirection ) );
     obj.emplace_back( "z", makeNumber( g.z ) );
     obj.emplace_back( "height", makeNumber( g.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const FlipperDefinition& f )
@@ -1960,7 +1960,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "restitution", makeNumber( f.restitution ) );
     obj.emplace_back( "z", makeNumber( f.z ) );
     obj.emplace_back( "height", makeNumber( f.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const PlungerDefinition& p )
@@ -1975,7 +1975,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "laneRect", toJson( p.laneRect ) );
     obj.emplace_back( "z", makeNumber( p.z ) );
     obj.emplace_back( "zHeight", makeNumber( p.zHeight ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const BumperDefinition& b )
@@ -1996,7 +1996,7 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( b.z ) );
     obj.emplace_back( "height", makeNumber( b.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const SlingshotDefinition& s )
@@ -2019,7 +2019,7 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( s.z ) );
     obj.emplace_back( "height", makeNumber( s.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const TargetDefinition& t )
@@ -2044,7 +2044,7 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( t.z ) );
     obj.emplace_back( "height", makeNumber( t.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const RolloverDefinition& r )
@@ -2068,7 +2068,7 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( r.z ) );
     obj.emplace_back( "height", makeNumber( r.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const SpinnerDefinition& sp )
@@ -2085,7 +2085,7 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( sp.z ) );
     obj.emplace_back( "height", makeNumber( sp.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const SaucerDefinition& sc )
@@ -2107,17 +2107,17 @@ template <typename T, typename ElemParser>
     }
     obj.emplace_back( "z", makeNumber( sc.z ) );
     obj.emplace_back( "height", makeNumber( sc.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const DrainDefinition& d )
 {
     JsonObject obj;
     obj.emplace_back( "rect", toJson( d.rect ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
-[[nodiscard]] std::string_view lampModeString( LampMode mode ) noexcept
+[[nodiscard]] std::string_view lampModeString(const LampMode mode ) noexcept
 {
     switch( mode )
     {
@@ -2147,7 +2147,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "initialMode", makeString( std::string( lampModeString( l.initialMode ) ) ) );
     obj.emplace_back( "z", makeNumber( l.z ) );
     obj.emplace_back( "height", makeNumber( l.height ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const RampDefinition& r )
@@ -2160,7 +2160,7 @@ template <typename T, typename ElemParser>
     {
         pts.push_back( toJson( pt ) );
     }
-    obj.emplace_back( "points", JsonValue{ std::move( pts ), 1U, 1U } );
+    obj.emplace_back( "points", JsonValue{ .value = std::move( pts ), .line = 1U, .column = 1U } );
     obj.emplace_back( "width", makeNumber( r.width ) );
     obj.emplace_back( "wallHeight", makeNumber( r.wallHeight ) );
     obj.emplace_back( "restitution", makeNumber( r.restitution ) );
@@ -2177,7 +2177,7 @@ template <typename T, typename ElemParser>
     {
         obj.emplace_back( "lampTag", makeString( r.lampTag ) );
     }
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const UpperPlayfieldDefinition& u )
@@ -2190,7 +2190,7 @@ template <typename T, typename ElemParser>
     obj.emplace_back( "transparent", makeBool( u.transparent ) );
     obj.emplace_back( "opacity", makeNumber( u.opacity ) );
     obj.emplace_back( "color", makeString( u.color ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const AudioAssetMap& assets )
@@ -2200,7 +2200,7 @@ template <typename T, typename ElemParser>
     {
         obj.emplace_back( eventKey, makeString( assetKey ) );
     }
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 [[nodiscard]] JsonValue toJson( const ScoringRules& rules )
@@ -2215,7 +2215,7 @@ template <typename T, typename ElemParser>
         obj.emplace_back( "multiballTriggerTag", makeString( rules.multiballTriggerTag ) );
     }
     obj.emplace_back( "multiballBallCount", makeNumber( static_cast<double>( rules.multiballBallCount ) ) );
-    return JsonValue{ std::move( obj ), 1U, 1U };
+    return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
 template <typename T>
@@ -2227,7 +2227,7 @@ template <typename T>
     {
         arr.push_back( toJson( item ) );
     }
-    return JsonValue{ std::move( arr ), 1U, 1U };
+    return JsonValue{ .value = std::move( arr ), .line = 1U, .column = 1U };
 }
 
 } // namespace
@@ -2238,7 +2238,7 @@ std::expected<TableDefinition, TableParseError> parseTableDefinition( std::strin
     if( !parsed )
     {
         return std::unexpected( TableParseError{
-            std::move( parsed.error() ).message, parsed.error().line, parsed.error().column, "$" } );
+            .message = std::move( parsed.error() ).message, .line = parsed.error().line, .column = parsed.error().column, .path = "$" } );
     }
 
     const JsonValue& root = *parsed;
@@ -2446,7 +2446,7 @@ std::string serializeTableDefinition( const TableDefinition& table )
     root.emplace_back( "ramps", toJsonArray( table.ramps ) );
     root.emplace_back( "upperPlayfields", toJsonArray( table.upperPlayfields ) );
 
-    return detail::serializeJson( JsonValue{ std::move( root ), 1U, 1U }, 2 );
+    return detail::serializeJson( JsonValue{ .value = std::move( root ), .line = 1U, .column = 1U }, 2 );
 }
 
 } // namespace pck::core::table
