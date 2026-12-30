@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "test_framework.hpp"
 
 #include <pck/core/table/table_definition.hpp>
@@ -90,14 +92,7 @@ namespace
 
 [[nodiscard]] bool hasIssueAt( const std::vector<tbl::ValidationIssue>& issues, const std::string_view path )
 {
-    for( const auto& issue : issues )
-    {
-        if( issue.path == path )
-        {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::contains( issues, path, &tbl::ValidationIssue::path );
 }
 
 } // namespace

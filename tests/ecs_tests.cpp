@@ -340,7 +340,7 @@ PCK_TEST_CASE( "fixed step planning caps catch-up" )
     constexpr auto plan = ecs::planFixedSteps( 0.0F, 0.035F, 0.01F, 8U );
     static_assert( plan.steps == 3U );
     PCK_CHECK_NEAR( plan.remainder, 0.005F, 1e-6F );
-    const auto capped = ecs::planFixedSteps( 0.0F, 1.0F, 0.01F, 4U );
+    constexpr auto capped = ecs::planFixedSteps( 0.0F, 1.0F, 0.01F, 4U );
     PCK_CHECK_EQ( capped.steps, 4U );
     PCK_CHECK_EQ( capped.remainder, 0.0F );
     PCK_CHECK_EQ( ecs::planFixedSteps( 0.0F, 1.0F, 0.0F, 4U ).steps, 0U );

@@ -14,8 +14,8 @@ static_assert( m::Vec3{ .x = 1.0F, .y = 2.0F, .z = 3.0F }.xy() == m::Vec2{ .x = 
 
 PCK_TEST_CASE( "Vec2 arithmetic" )
 {
-    const m::Vec2 a{ .x = 1.0F, .y = 2.0F };
-    const m::Vec2 b{ .x = 3.0F, .y = -4.0F };
+    constexpr m::Vec2 a{ .x = 1.0F, .y = 2.0F };
+    constexpr m::Vec2 b{ .x = 3.0F, .y = -4.0F };
     PCK_CHECK( a + b == ( m::Vec2{ .x = 4.0F, .y = -2.0F} ) );
     PCK_CHECK( a - b == ( m::Vec2{ .x = -2.0F, .y = 6.0F} ) );
     PCK_CHECK( -a == ( m::Vec2{ .x = -1.0F, .y = -2.0F} ) );
@@ -31,7 +31,7 @@ PCK_TEST_CASE( "Vec2 arithmetic" )
 
 PCK_TEST_CASE( "Vec2 products and lengths" )
 {
-    const m::Vec2 v{ .x = 3.0F, .y = 4.0F };
+    constexpr m::Vec2 v{ .x = 3.0F, .y = 4.0F };
     PCK_CHECK_EQ( m::lengthSquared( v ), 25.0F );
     PCK_CHECK_NEAR( m::length( v ), 5.0F, 1e-6F );
     const m::Vec2 n = m::normalized( v );
@@ -46,13 +46,13 @@ PCK_TEST_CASE( "Vec2 rotation and lerp" )
 {
     const m::Vec2 r = m::rotated( m::Vec2{ .x = 1.0F, .y = 0.0F }, m::kPi / 2.0F );
     PCK_CHECK( m::approxEqual( r, m::Vec2{ .x = 0.0F, .y = 1.0F} ) );
-    const m::Vec2 mid = m::lerp( m::Vec2{ .x = 0.0F, .y = 0.0F }, m::Vec2{ .x = 10.0F, .y = -10.0F }, 0.5F );
+    constexpr m::Vec2 mid = m::lerp( m::Vec2{ .x = 0.0F, .y = 0.0F }, m::Vec2{ .x = 10.0F, .y = -10.0F }, 0.5F );
     PCK_CHECK( mid == ( m::Vec2{ .x = 5.0F, .y = -5.0F} ) );
 }
 
 PCK_TEST_CASE( "Rect and scalar helpers" )
 {
-    const m::Rect rect{.min = { .x = -1.0F, .y = -2.0F }, .max = { .x = 3.0F, .y = 4.0F }};
+    constexpr m::Rect rect{.min = { .x = -1.0F, .y = -2.0F }, .max = { .x = 3.0F, .y = 4.0F }};
     PCK_CHECK_EQ( rect.width(), 4.0F );
     PCK_CHECK_EQ( rect.height(), 6.0F );
     PCK_CHECK( rect.contains( { .x = 0.0F, .y = 0.0F} ) );
@@ -67,8 +67,8 @@ PCK_TEST_CASE( "Rect and scalar helpers" )
 
 PCK_TEST_CASE( "Vec3 arithmetic, cross product, normalization, and lerp" )
 {
-    const m::Vec3 a{ .x = 1.0F, .y = 2.0F, .z = 3.0F };
-    const m::Vec3 b{ .x = 4.0F, .y = -2.0F, .z = 1.0F };
+    constexpr m::Vec3 a{ .x = 1.0F, .y = 2.0F, .z = 3.0F };
+    constexpr m::Vec3 b{ .x = 4.0F, .y = -2.0F, .z = 1.0F };
     PCK_CHECK( a + b == ( m::Vec3{ .x = 5.0F, .y = 0.0F, .z = 4.0F} ) );
     PCK_CHECK( a - b == ( m::Vec3{ .x = -3.0F, .y = 4.0F, .z = 2.0F} ) );
     PCK_CHECK( -a == ( m::Vec3{ .x = -1.0F, .y = -2.0F, .z = -3.0F} ) );
@@ -84,7 +84,7 @@ PCK_TEST_CASE( "Vec3 arithmetic, cross product, normalization, and lerp" )
     PCK_CHECK_EQ( m::dot( a, b ), 3.0F );
     PCK_CHECK( m::cross( m::Vec3{ .x = 0.0F, .y = 1.0F, .z = 0.0F}, m::Vec3{ .x = 0.0F, .y = 0.0F, .z = 1.0F} ) ==
                ( m::Vec3{ .x = 1.0F, .y = 0.0F, .z = 0.0F} ) );
-    const m::Vec3 v{ .x = 0.0F, .y = 3.0F, .z = 4.0F };
+    constexpr m::Vec3 v{ .x = 0.0F, .y = 3.0F, .z = 4.0F };
     PCK_CHECK_EQ( m::lengthSquared( v ), 25.0F );
     PCK_CHECK_NEAR( m::length( v ), 5.0F, 1e-6F );
     PCK_CHECK( m::approxEqual( m::normalized( v ), m::Vec3{ .x = 0.0F, .y = 0.6F, .z = 0.8F} ) );

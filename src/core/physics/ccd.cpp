@@ -369,8 +369,7 @@ std::optional<SweepHit> sweepCircleVsArc(const math::Vec2 startPos, const math::
 
         // Outer hit: circle approaches R_arc + r from outside.
         const float rOuter = rArc + r;
-        const float cOuter = distSq - rOuter * rOuter;
-        if( cOuter > 0.0F && b < 0.0F )
+        if(const float cOuter = distSq - rOuter * rOuter; cOuter > 0.0F && b < 0.0F )
         {
             if(const float disc = b * b - a * cOuter; disc >= 0.0F )
             {
@@ -391,8 +390,7 @@ std::optional<SweepHit> sweepCircleVsArc(const math::Vec2 startPos, const math::
         if( rArc > r + kEps )
         {
             const float rInner = rArc - r;
-            const float cInner = distSq - rInner * rInner;
-            if( cInner <= 0.0F )
+            if(const float cInner = distSq - rInner * rInner; cInner <= 0.0F )
             {
                 if(const float disc = b * b - a * cInner; disc >= 0.0F )
                 {

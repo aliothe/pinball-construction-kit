@@ -9,7 +9,6 @@
 #include <pck/core/snapshot/render_snapshot.hpp>
 #include <pck/core/table/table_definition.hpp>
 
-#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <string>

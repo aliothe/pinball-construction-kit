@@ -541,8 +541,7 @@ void applyNudges(const ecs::StepContext& ctx, const TablePhysicsConfig& config, 
         impulseDir.y -= 1.0F;
     }
 
-    const bool triggered = leftEdge || rightEdge || upEdge;
-    if( !triggered )
+    if(const bool triggered = leftEdge || rightEdge || upEdge; !triggered )
     {
         return;
     }

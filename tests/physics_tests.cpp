@@ -46,7 +46,7 @@ PCK_TEST_CASE( "Sloped gravity accelerates ball and resting ball stays stable wi
     cfg.rollingDrag = 0.0F;
     cfg.substeps = 4U;
 
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
     constexpr float dt = 1.0F / 60.0F;
 
     // Step until settled on the floor.
@@ -90,7 +90,7 @@ PCK_TEST_CASE( "High-speed ball does not tunnel through segment wall, arc curve,
         cfg.substeps = 1U; // Even with 1 substep, CCD must prevent tunneling!
 
         const ecs::Entity ball = spawnBall( reg, { .x = 200.0F, .y = 185.0F }, { .x = 0.0F, .y = 2400.0F }, 10.0F );
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = 0U };
         phys::stepPhysics( ctx, cfg );
 
@@ -118,7 +118,7 @@ PCK_TEST_CASE( "High-speed ball does not tunnel through segment wall, arc curve,
         cfg.substeps = 1U;
 
         const ecs::Entity ball = spawnBall( reg, { .x = 200.0F, .y = 25.0F }, { .x = 0.0F, .y = -2400.0F }, 10.0F );
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = 0U };
         phys::stepPhysics( ctx, cfg );
 
@@ -146,7 +146,7 @@ PCK_TEST_CASE( "High-speed ball does not tunnel through segment wall, arc curve,
         cfg.substeps = 1U;
 
         const ecs::Entity ball = spawnBall( reg, { .x = 150.0F, .y = 275.0F }, { .x = 0.0F, .y = 2400.0F }, 10.0F );
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = 0U };
         phys::stepPhysics( ctx, cfg );
 
@@ -179,7 +179,7 @@ PCK_TEST_CASE( "Restitution bounce accuracy and maxBallSpeed cap invariants" )
     const ecs::Entity ballB = spawnBall( reg, { .x = 250.0F, .y = 285.0F }, { .x = 0.0F, .y = 500.0F }, 10.0F );
 
     std::vector<phys::ContactRecord> contacts;
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
     for( std::uint64_t tick = 0U; tick < 5U; ++tick )
     {
         ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = tick };
@@ -215,7 +215,7 @@ PCK_TEST_CASE( "Ball-to-ball head-on and oblique elastic collisions conserve mom
         const float keBefore = 0.5F * ( math::lengthSquared( reg.get<phys::Velocity2D>( a ).linear ) +
                                         math::lengthSquared( reg.get<phys::Velocity2D>( b ).linear ) );
 
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         for( std::uint64_t tick = 0U; tick < 5U; ++tick )
         {
             ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = tick };
@@ -253,7 +253,7 @@ PCK_TEST_CASE( "Ball-to-ball head-on and oblique elastic collisions conserve mom
         const float keBefore = 0.5F * ( 2.0F * math::lengthSquared( reg.get<phys::Velocity2D>( a ).linear ) +
                                         1.0F * math::lengthSquared( reg.get<phys::Velocity2D>( b ).linear ) );
 
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         for( std::uint64_t tick = 0U; tick < 8U; ++tick )
         {
             ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = tick };
@@ -289,7 +289,7 @@ PCK_TEST_CASE( "One-way gate permits allowed direction and reflects reverse re-e
     cfg.substeps = 4U;
 
     const ecs::Entity ball = spawnBall( reg, { .x = 380.0F, .y = 130.0F }, { .x = -600.0F, .y = 0.0F }, 10.0F );
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
 
     // Pass from shooter lane (x=380) left through gate (x=360) into main playfield.
     for( std::uint64_t tick = 0U; tick < 6U; ++tick )
@@ -315,7 +315,7 @@ PCK_TEST_CASE( "Tapered capsule Voronoi corner overlap and concave inner-arc tan
 {
     // Tapered capsule corner overlap repro (classic_starter flipper geometry)
     {
-        const phys::CapsuleCollider flipper{.start = { .x = 0.0F, .y = 0.0F }, .end = { .x = 52.0F, .y = 0.0F }, .startRadius = 9.0F, .endRadius = 5.0F, .enabled = true };
+        constexpr phys::CapsuleCollider flipper{.start = { .x = 0.0F, .y = 0.0F }, .end = { .x = 52.0F, .y = 0.0F }, .startRadius = 9.0F, .endRadius = 5.0F, .enabled = true };
         const auto hit =
             phys::sweepCircleVsCapsule( { .x = 50.9F, .y = -15.05F }, { .x = -25.0F, .y = 4.0F }, 10.0F, flipper );
         PCK_REQUIRE( hit.has_value() );
@@ -326,7 +326,7 @@ PCK_TEST_CASE( "Tapered capsule Voronoi corner overlap and concave inner-arc tan
 
     // Concave inner-arc tangent sweep at rInner (dist == rArc - r, dot(delta, normal) == 0)
     {
-        const phys::ArcCollider arch{.center = { .x = 200.0F, .y = 200.0F }, .radius = 200.0F, .startAngleRad = math::kPi, .endAngleRad = 2.0F * math::kPi, .enabled = true };
+        constexpr phys::ArcCollider arch{.center = { .x = 200.0F, .y = 200.0F }, .radius = 200.0F, .startAngleRad = math::kPi, .endAngleRad = 2.0F * math::kPi, .enabled = true };
         // Start touching top inner boundary (200, 10) with r=10 (rInner = 190), moving purely tangentially (+X).
         const auto tangentHit = phys::sweepCircleVsArc( { .x = 200.0F, .y = 10.0F }, { .x = 40.0F, .y = 0.0F }, 10.0F, arch );
         PCK_REQUIRE( tangentHit.has_value() );
@@ -450,7 +450,7 @@ PCK_TEST_CASE( "Ramp traversal climbs over lower walls, exits cleanly, and settl
     cfg.gravityZ = -1800.0F;
     cfg.floorRestitution = 0.0F;
 
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
     constexpr float dt = 1.0F / 60.0F;
 
     float peakZ = 0.0F;
@@ -497,7 +497,7 @@ PCK_TEST_CASE( "Slow ball rolls back down upward ramp and low ball passes undern
         cfg.rollingDrag = 0.0F;
         cfg.gravityZ = -1800.0F;
 
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         for( std::uint64_t tick = 0U; tick < 90U; ++tick )
         {
             ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = tick };
@@ -527,7 +527,7 @@ PCK_TEST_CASE( "Slow ball rolls back down upward ramp and low ball passes undern
         cfg.gravity = { .x = 0.0F, .y = 0.0F };
         cfg.rollingDrag = 0.0F;
 
-        const ecs::InputSnapshot input{};
+        constexpr ecs::InputSnapshot input{};
         for( std::uint64_t tick = 0U; tick < 15U; ++tick )
         {
             ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = tick };
@@ -562,7 +562,7 @@ PCK_TEST_CASE( "UpperDeckSurface supports elevated ball and vertically separated
     cfg.gravityZ = -1800.0F;
     cfg.floorRestitution = 0.0F;
 
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
     for( std::uint64_t tick = 0U; tick < 15U; ++tick )
     {
         ecs::StepContext ctx{ .dt = 1.0F / 60.0F, .input = input, .registry = reg, .commands = cmds, .events = events, .tickIndex = tick };
@@ -605,7 +605,7 @@ PCK_TEST_CASE( "Ramp does not attach early before entrance and guides smoothly a
     cfg.rollingDrag = 0.01F;
     cfg.gravityZ = -1800.0F;
 
-    const ecs::InputSnapshot input{};
+    constexpr ecs::InputSnapshot input{};
     constexpr float dt = 1.0F / 60.0F;
 
     // On first tick (still >40 units from entrance), ball must NOT attach or teleport!

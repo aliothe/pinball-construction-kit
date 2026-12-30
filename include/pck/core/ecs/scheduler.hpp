@@ -7,7 +7,6 @@
 #include <pck/core/ecs/registry.hpp>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>

@@ -68,7 +68,7 @@ void launchCurrentBall(const PinballEngine& engine, const float dt = 1.0F / 120.
 
 PCK_TEST_CASE( "loadTableJson preserves prior valid state on invalid JSON" )
 {
-    PinballEngine engine;
+    const PinballEngine engine;
     const auto ok = engine.loadTableJson( loadClassicStarterJson() );
     PCK_REQUIRE( ok.has_value() );
     PCK_REQUIRE( engine.loadedTable() != nullptr );
@@ -87,7 +87,7 @@ PCK_TEST_CASE( "loadTableJson preserves prior valid state on invalid JSON" )
 
 PCK_TEST_CASE( "full PinballEngine lifecycle from Attract to GameOver and reset preserves highScore" )
 {
-    PinballEngine engine;
+    const PinballEngine engine;
     auto table = loadClassicStarterDef();
     table.playfield.ballsPerGame = 2U;
     table.playfield.ballSaveSeconds = 1.0F;
@@ -361,7 +361,7 @@ PCK_TEST_CASE( "lamp animation patterns and snapshot completeness" )
     const float c1 = rules::evaluateLampIntensity( rules::LampPattern::Chase, 0.0F, 1U, 0.0F );
     PCK_CHECK( c0 != c1 );
 
-    PinballEngine engine;
+    const PinballEngine engine;
     const auto table = loadClassicStarterDef();
     PCK_REQUIRE( engine.loadTable( table ).has_value() );
     engine.startGame();
@@ -389,8 +389,8 @@ PCK_TEST_CASE( "lamp animation patterns and snapshot completeness" )
 PCK_TEST_CASE( "PinballEngine replays identically bit-for-bit given identical inputs" )
 {
     const std::string json = loadClassicStarterJson();
-    PinballEngine a;
-    PinballEngine b;
+    const PinballEngine a;
+    const PinballEngine b;
     PCK_REQUIRE( a.loadTableJson( json ).has_value() );
     PCK_REQUIRE( b.loadTableJson( json ).has_value() );
     a.startGame();

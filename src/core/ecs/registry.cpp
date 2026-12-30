@@ -6,7 +6,7 @@ namespace pck::core::ecs
 
 Entity Registry::createEntity()
 {
-    std::uint32_t index = 0;
+    std::uint32_t index;
     if( !freeList_.empty() )
     {
         index = freeList_.back();

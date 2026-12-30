@@ -369,8 +369,7 @@ private:
         const std::string_view token = input_.substr( startPos, pos_ - startPos );
         double number = 0.0;
 #if defined( __cpp_lib_to_chars ) && __cpp_lib_to_chars >= 201611L && !defined( __EMSCRIPTEN__ )
-        const auto [ptr, ec] = std::from_chars( token.data(), token.data() + token.size(), number );
-        if( ec != std::errc{} || ptr != token.data() + token.size() || !std::isfinite( number ) )
+        if(const auto [ptr, ec] = std::from_chars( token.data(), token.data() + token.size(), number ); ec != std::errc{} || ptr != token.data() + token.size() || !std::isfinite( number ) )
         {
             return makeError( std::format( "number '{}' is out of finite double range", token ) );
         }
@@ -546,8 +545,7 @@ void appendNumber( std::string& out, const double value )
         return;
     }
     std::array<char, 64> buffer{};
-    const auto [ptr, ec] = std::to_chars( buffer.data(), buffer.data() + buffer.size(), value );
-    if( ec == std::errc{} )
+    if(const auto [ptr, ec] = std::to_chars( buffer.data(), buffer.data() + buffer.size(), value ); ec == std::errc{} )
     {
         out.append( buffer.data(), ptr );
     }
