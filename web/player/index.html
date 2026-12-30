@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Pinball Construction Kit — Player</title>
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+    <div class="page-shell">
+        <header class="page-header">
+            <div class="page-title">
+                <h1>PINBALL CONSTRUCTION KIT</h1>
+                <p>C++23 ECS + CCD Physics compiled to WebAssembly</p>
+            </div>
+            <div class="page-actions">
+                <label class="file-btn">
+                    Load Table JSON...
+                    <input id="table-file-input" type="file" accept=".json,application/json" />
+                </label>
+                <button id="reload-starter-btn" class="pck-btn" type="button">Classic Starter</button>
+            </div>
+        </header>
+
+        <main class="main-grid">
+            <div id="player-container" class="cabinet-mount"></div>
+
+            <aside class="legend-card">
+                <h2>Controls</h2>
+                <ul class="legend-list">
+                    <li><span>Left Flipper</span><span><kbd>Z</kbd> / <kbd>L-Shift</kbd> / <kbd>←</kbd></span></li>
+                    <li><span>Right Flipper</span><span><kbd>/</kbd> / <kbd>R-Shift</kbd> / <kbd>→</kbd></span></li>
+                    <li><span>Plunger Pull &amp; Launch</span><span>Hold <kbd>Space</kbd> or <kbd>↓</kbd></span></li>
+                    <li><span>Nudge Left / Right</span><span><kbd>X</kbd> / <kbd>.</kbd></span></li>
+                    <li><span>Nudge Up</span><span><kbd>↑</kbd></span></li>
+                    <li><span>Start Game</span><span><kbd>Enter</kbd></span></li>
+                    <li><span>Reset Table</span><span><kbd>R</kbd></span></li>
+                    <li><span>Touch / Mouse</span><span>Tap left/right halves or buttons</span></li>
+                </ul>
+            </aside>
+        </main>
+    </div>
+
+    <script type="module">
+        import { mountPinballPlayer } from './pinball-player.js';
+
+        const container = document.getElementById('player-container');
+        const fileInput = document.getElementById('table-file-input');
+        const reloadStarterBtn = document.getElementById('reload-starter-btn');
+
+        const starterUrl = new URL('../../assets/tables/classic_starter.json', import.meta.url).href;
+        const wasmUrl = new URL('../../build/wasm/pck_wasm.js', import.meta.url).href;
+
+        async function fetchStarterJson() {
+            const resp = await fetch(starterUrl);
+            if (!resp.ok) {
+                throw new Error(`Failed to load ${starterUrl} (${resp.status})`);
+            }
+            return resp.text();
+        }
+
+        async function boot() {
+            try {
+                const starterJson = await fetchStarterJson();
+                const player = await mountPinballPlayer(container, {
+                    wasmModuleUrl: wasmUrl,
+                    tableJson: starterJson,
+                    autoStart: false,
+                    showTouchControls: true,
+                });
+
+                reloadStarterBtn.addEventListener('click', async () => {
+                    const json = await fetchStarterJson();
+                    player.loadTable(json);
+                });
+
+                fileInput.addEventListener('change', async (event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) {
+                        return;
+                    }
+                    const text = await file.text();
+                    player.loadTable(text);
+                    fileInput.value = '';
+                });
+            } catch (err) {
+                const errEl = document.createElement('div');
+                errEl.className = 'pck-error-overlay';
+                errEl.textContent = String(err?.message || err);
+                container.replaceChildren(errEl);
+            }
+        }
+
+        boot();
+    </script>
+</body>
+</html>

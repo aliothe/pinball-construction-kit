@@ -1,0 +1,467 @@
+#include <pck/core/physics/ccd.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace pck::core::physics
+{
+
+namespace
+{
+
+constexpr float kEps = 1.0e-6F;
+constexpr float kEpsSq = 1.0e-12F;
+constexpr float kTwoPi = 2.0F * math::kPi;
+
+[[nodiscard]] bool isFiniteVec( math::Vec2 v ) noexcept
+{
+    return std::isfinite( v.x ) && std::isfinite( v.y );
+}
+
+[[nodiscard]] math::Vec2 fallbackNormalFromDelta( math::Vec2 delta ) noexcept
+{
+    const float lenSq = math::lengthSquared( delta );
+    if( lenSq > kEpsSq )
+    {
+        return -delta / std::sqrt( lenSq );
+    }
+    return { 0.0F, -1.0F };
+}
+
+[[nodiscard]] bool angleWithinArc( float angle, float startAngle, float endAngle ) noexcept
+{
+    const float lo = std::min( startAngle, endAngle );
+    const float hi = std::max( startAngle, endAngle );
+    const float span = hi - lo;
+    if( span >= kTwoPi - 1.0e-5F )
+    {
+        return true;
+    }
+    float wrapped = std::fmod( angle - lo, kTwoPi );
+    if( wrapped < 0.0F )
+    {
+        wrapped += kTwoPi;
+    }
+    return wrapped <= span + 1.0e-5F || ( kTwoPi - wrapped ) <= 1.0e-5F;
+}
+
+void pickEarlierHit( std::optional<SweepHit>& best, const std::optional<SweepHit>& candidate ) noexcept
+{
+    if( !candidate.has_value() )
+    {
+        return;
+    }
+    if( !best.has_value() || candidate->toi < best->toi ||
+        ( candidate->toi == best->toi && candidate->penetration > best->penetration ) )
+    {
+        best = candidate;
+    }
+}
+
+} // namespace
+
+std::optional<SweepHit> sweepCircleVsCircle( math::Vec2 startPos, math::Vec2 delta, float radius, math::Vec2 center,
+                                             float otherRadius ) noexcept
+{
+    if( !isFiniteVec( startPos ) || !isFiniteVec( delta ) || !isFiniteVec( center ) || !std::isfinite( radius ) ||
+        !std::isfinite( otherRadius ) )
+    {
+        return std::nullopt;
+    }
+    const float rSelf = std::max( 0.0F, radius );
+    const float rOther = std::max( 0.0F, otherRadius );
+    const float combinedR = rSelf + rOther;
+    if( combinedR <= 0.0F )
+    {
+        return std::nullopt;
+    }
+
+    const math::Vec2 m = startPos - center;
+    const float distSq = math::lengthSquared( m );
+    const float combinedRSq = combinedR * combinedR;
+
+    if( distSq <= combinedRSq )
+    {
+        const float dist = std::sqrt( distSq );
+        const math::Vec2 normal = dist > kEps ? ( m / dist ) : fallbackNormalFromDelta( delta );
+        const float penetration = std::max( 0.0F, combinedR - dist );
+        if( penetration <= kEps && math::dot( delta, normal ) >= 0.0F )
+        {
+            return std::nullopt;
+        }
+        return SweepHit{ 0.0F, center + normal * rOther, normal, penetration };
+    }
+
+    const float a = math::lengthSquared( delta );
+    if( a <= kEpsSq )
+    {
+        return std::nullopt;
+    }
+    const float b = math::dot( m, delta );
+    if( b >= 0.0F )
+    {
+        return std::nullopt;
+    }
+    const float c = distSq - combinedRSq;
+    const float disc = b * b - a * c;
+    if( disc < 0.0F )
+    {
+        return std::nullopt;
+    }
+    const float t = ( -b - std::sqrt( disc ) ) / a;
+    if( t < 0.0F || t > 1.0F )
+    {
+        return std::nullopt;
+    }
+    const math::Vec2 hitCenter = startPos + delta * t;
+    const math::Vec2 diff = hitCenter - center;
+    const float hitDist = math::length( diff );
+    const math::Vec2 normal = hitDist > kEps ? ( diff / hitDist ) : fallbackNormalFromDelta( delta );
+    return SweepHit{ t, center + normal * rOther, normal, 0.0F };
+}
+
+std::optional<SweepHit> sweepCircleVsSegment( math::Vec2 startPos, math::Vec2 delta, float radius, math::Vec2 a,
+                                              math::Vec2 b ) noexcept
+{
+    if( !isFiniteVec( startPos ) || !isFiniteVec( delta ) || !isFiniteVec( a ) || !isFiniteVec( b ) ||
+        !std::isfinite( radius ) )
+    {
+        return std::nullopt;
+    }
+    const float r = std::max( 0.0F, radius );
+    const math::Vec2 seg = b - a;
+    const float segLenSq = math::lengthSquared( seg );
+    if( segLenSq <= kEpsSq )
+    {
+        return sweepCircleVsCircle( startPos, delta, r, a, 0.0F );
+    }
+
+    const float segLen = std::sqrt( segLenSq );
+    const math::Vec2 segDir = seg / segLen;
+    const math::Vec2 segNormal = math::perpendicular( segDir );
+
+    // Initial overlap against closest point on segment ab.
+    const float u = math::clamp( math::dot( startPos - a, seg ) / segLenSq, 0.0F, 1.0F );
+    const math::Vec2 closest = a + seg * u;
+    const math::Vec2 diff = startPos - closest;
+    const float distSq = math::lengthSquared( diff );
+    if( distSq <= r * r )
+    {
+        const float dist = std::sqrt( distSq );
+        math::Vec2 normal = segNormal;
+        if( dist > kEps )
+        {
+            normal = diff / dist;
+        }
+        else if( math::dot( delta, segNormal ) > 0.0F )
+        {
+            normal = -segNormal;
+        }
+        const float penetration = std::max( 0.0F, r - dist );
+        if( penetration > kEps || math::dot( delta, normal ) < 0.0F )
+        {
+            return SweepHit{ 0.0F, closest, normal, penetration };
+        }
+        return std::nullopt;
+    }
+
+    std::optional<SweepHit> best;
+
+    // Swept line slab hit for projections strictly along segment interior.
+    const float d0 = math::dot( startPos - a, segNormal );
+    const float dn = math::dot( delta, segNormal );
+    const float side = d0 >= 0.0F ? 1.0F : -1.0F;
+    if( side * d0 >= r - kEps && side * dn < -1.0e-9F )
+    {
+        const float tLine = ( side * r - d0 ) / dn;
+        if( tLine >= 0.0F && tLine <= 1.0F )
+        {
+            const math::Vec2 hitCenter = startPos + delta * tLine;
+            const float proj = math::dot( hitCenter - a, segDir );
+            if( proj >= 0.0F && proj <= segLen )
+            {
+                best = SweepHit{ tLine, a + segDir * proj, segNormal * side, 0.0F };
+            }
+        }
+    }
+
+    // Swept endpoint caps.
+    pickEarlierHit( best, sweepCircleVsCircle( startPos, delta, r, a, 0.0F ) );
+    pickEarlierHit( best, sweepCircleVsCircle( startPos, delta, r, b, 0.0F ) );
+
+    return best;
+}
+
+std::optional<SweepHit> sweepCircleVsCapsule( math::Vec2 startPos, math::Vec2 delta, float radius,
+                                              const CapsuleCollider& capsule ) noexcept
+{
+    if( !isFiniteVec( startPos ) || !isFiniteVec( delta ) || !isFiniteVec( capsule.start ) ||
+        !isFiniteVec( capsule.end ) || !std::isfinite( radius ) || !std::isfinite( capsule.startRadius ) ||
+        !std::isfinite( capsule.endRadius ) )
+    {
+        return std::nullopt;
+    }
+
+    const float r = std::max( 0.0F, radius );
+    const float rA = std::max( 0.0F, capsule.startRadius );
+    const float rB = std::max( 0.0F, capsule.endRadius );
+    const math::Vec2 a = capsule.start;
+    const math::Vec2 b = capsule.end;
+    const math::Vec2 ab = b - a;
+    const float abLenSq = math::lengthSquared( ab );
+
+    if( abLenSq <= kEpsSq )
+    {
+        return sweepCircleVsCircle( startPos, delta, r, a, std::max( rA, rB ) );
+    }
+
+    const float len = std::sqrt( abLenSq );
+    const float dr = rA - rB;
+    if( std::abs( dr ) >= len - 1.0e-5F )
+    {
+        return rA >= rB ? sweepCircleVsCircle( startPos, delta, r, a, rA )
+                        : sweepCircleVsCircle( startPos, delta, r, b, rB );
+    }
+
+    const math::Vec2 u = ab / len;
+    const math::Vec2 v = math::perpendicular( u );
+    const float sinAlpha = dr / len;
+    const float cosAlpha = std::sqrt( std::max( 0.0F, 1.0F - sinAlpha * sinAlpha ) );
+    const float edgeLen = len * cosAlpha;
+
+    struct SideGeom
+    {
+        math::Vec2 normal{};
+        math::Vec2 pA{};
+        math::Vec2 eDir{};
+        float d0{};
+        float proj0{};
+    };
+
+    const auto makeSide = [&]( float sign ) noexcept -> SideGeom {
+        const math::Vec2 n = u * sinAlpha + v * ( sign * cosAlpha );
+        const math::Vec2 pA = a + n * rA;
+        const math::Vec2 pB = b + n * rB;
+        const math::Vec2 eDir = ( pB - pA ) / edgeLen;
+        return SideGeom{ n, pA, eDir, math::dot( startPos - pA, n ), math::dot( startPos - pA, eDir ) };
+    };
+
+    const std::array<SideGeom, 2> sides{ makeSide( 1.0F ), makeSide( -1.0F ) };
+
+    // Exact 3-region Voronoi SDF check in capsule-local (px, py) coordinates.
+    const math::Vec2 diffA = startPos - a;
+    const float distA = math::length( diffA );
+    const float dA = distA - rA;
+
+    const math::Vec2 diffB = startPos - b;
+    const float distB = math::length( diffB );
+    const float dB = distB - rB;
+
+    const float px = math::dot( diffA, u );
+    const float pySigned = math::dot( diffA, v );
+    const float py = std::abs( pySigned );
+    const float k = px * cosAlpha - py * sinAlpha;
+
+    const auto circleFeature = [&]( math::Vec2 c, math::Vec2 diff, float dist, float cr ) noexcept
+        -> std::pair<math::Vec2, math::Vec2> {
+        const math::Vec2 n = dist > kEps ? ( diff / dist ) : fallbackNormalFromDelta( delta );
+        return { c + n * cr, n };
+    };
+
+    float signedDist = 0.0F;
+    math::Vec2 bestNormal{};
+    math::Vec2 bestPoint{};
+
+    if( k < 0.0F )
+    {
+        const auto [pt, n] = circleFeature( a, diffA, distA, rA );
+        signedDist = dA;
+        bestPoint = pt;
+        bestNormal = n;
+    }
+    else if( k > edgeLen )
+    {
+        const auto [pt, n] = circleFeature( b, diffB, distB, rB );
+        signedDist = dB;
+        bestPoint = pt;
+        bestNormal = n;
+    }
+    else
+    {
+        const SideGeom& side =
+            ( py < kEps && math::dot( delta, sides[1].normal ) < math::dot( delta, sides[0].normal ) )
+                ? sides[1]
+                : ( pySigned >= 0.0F ? sides[0] : sides[1] );
+        signedDist = side.d0;
+        bestPoint = side.pA + side.eDir * k;
+        bestNormal = side.normal;
+    }
+
+    if( signedDist < r )
+    {
+        const float penetration = std::max( 0.0F, r - signedDist );
+        if( penetration > kEps || math::dot( delta, bestNormal ) < 0.0F )
+        {
+            return SweepHit{ 0.0F, bestPoint, bestNormal, penetration };
+        }
+        return std::nullopt;
+    }
+
+    std::optional<SweepHit> best;
+    for( const auto& side : sides )
+    {
+        const float dn = math::dot( delta, side.normal );
+        if( side.d0 >= r - kEps && dn < -1.0e-9F )
+        {
+            const float t = ( r - side.d0 ) / dn;
+            if( t >= 0.0F && t <= 1.0F )
+            {
+                const math::Vec2 hitCenter = startPos + delta * t;
+                const float proj = math::dot( hitCenter - side.pA, side.eDir );
+                if( proj >= 0.0F && proj <= edgeLen )
+                {
+                    pickEarlierHit( best, SweepHit{ t, side.pA + side.eDir * proj, side.normal, 0.0F } );
+                }
+            }
+        }
+    }
+
+    pickEarlierHit( best, sweepCircleVsCircle( startPos, delta, r, a, rA ) );
+    pickEarlierHit( best, sweepCircleVsCircle( startPos, delta, r, b, rB ) );
+
+    return best;
+}
+
+std::optional<SweepHit> sweepCircleVsArc( math::Vec2 startPos, math::Vec2 delta, float radius,
+                                          const ArcCollider& arc ) noexcept
+{
+    if( !isFiniteVec( startPos ) || !isFiniteVec( delta ) || !isFiniteVec( arc.center ) ||
+        !std::isfinite( radius ) || !std::isfinite( arc.radius ) || !std::isfinite( arc.startAngleRad ) ||
+        !std::isfinite( arc.endAngleRad ) )
+    {
+        return std::nullopt;
+    }
+    const float r = std::max( 0.0F, radius );
+    const float rArc = arc.radius;
+    if( rArc <= 0.0F )
+    {
+        return sweepCircleVsCircle( startPos, delta, r, arc.center, 0.0F );
+    }
+
+    const math::Vec2 m = startPos - arc.center;
+    const float dist = math::length( m );
+
+    const float a = math::lengthSquared( delta );
+
+    // Initial overlap with the arc curve itself.
+    if( dist > kEps )
+    {
+        const float angle = std::atan2( m.y, m.x );
+        if( angleWithinArc( angle, arc.startAngleRad, arc.endAngleRad ) && std::abs( dist - rArc ) <= r )
+        {
+            const math::Vec2 radial = m / dist;
+            const math::Vec2 normal = dist >= rArc ? radial : -radial;
+            const float penetration = std::max( 0.0F, r - std::abs( dist - rArc ) );
+            const float vn = math::dot( delta, normal );
+            const bool tangentOnInner = ( dist < rArc ) && ( vn <= kEps ) && ( a > kEpsSq );
+            if( penetration > kEps || vn < 0.0F || tangentOnInner )
+            {
+                return SweepHit{ 0.0F, arc.center + radial * rArc, normal, penetration };
+            }
+        }
+    }
+
+    std::optional<SweepHit> best;
+
+    if( a > kEpsSq )
+    {
+        const float b = math::dot( m, delta );
+        const float distSq = math::lengthSquared( m );
+
+        // Outer hit: circle approaches R_arc + r from outside.
+        const float rOuter = rArc + r;
+        const float cOuter = distSq - rOuter * rOuter;
+        if( cOuter > 0.0F && b < 0.0F )
+        {
+            const float disc = b * b - a * cOuter;
+            if( disc >= 0.0F )
+            {
+                const float t = ( -b - std::sqrt( disc ) ) / a;
+                if( t >= 0.0F && t <= 1.0F )
+                {
+                    const math::Vec2 hitPos = startPos + delta * t;
+                    const math::Vec2 radialVec = hitPos - arc.center;
+                    const float angle = std::atan2( radialVec.y, radialVec.x );
+                    if( angleWithinArc( angle, arc.startAngleRad, arc.endAngleRad ) )
+                    {
+                        const math::Vec2 normal = math::normalized( radialVec );
+                        pickEarlierHit( best, SweepHit{ t, arc.center + normal * rArc, normal, 0.0F } );
+                    }
+                }
+            }
+        }
+
+        // Inner hit: circle inside R_arc - r hits concave inner side of arc.
+        if( rArc > r + kEps )
+        {
+            const float rInner = rArc - r;
+            const float cInner = distSq - rInner * rInner;
+            if( cInner <= 0.0F )
+            {
+                const float disc = b * b - a * cInner;
+                if( disc >= 0.0F )
+                {
+                    const float t = ( -b + std::sqrt( disc ) ) / a;
+                    if( t >= 0.0F && t <= 1.0F )
+                    {
+                        const math::Vec2 hitPos = startPos + delta * t;
+                        const math::Vec2 radialVec = hitPos - arc.center;
+                        const float angle = std::atan2( radialVec.y, radialVec.x );
+                        if( angleWithinArc( angle, arc.startAngleRad, arc.endAngleRad ) )
+                        {
+                            const math::Vec2 radial = math::normalized( radialVec );
+                            pickEarlierHit( best, SweepHit{ t, arc.center + radial * rArc, -radial, 0.0F } );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Arc endpoints.
+    const math::Vec2 pStart{ arc.center.x + std::cos( arc.startAngleRad ) * rArc,
+                             arc.center.y + std::sin( arc.startAngleRad ) * rArc };
+    const math::Vec2 pEnd{ arc.center.x + std::cos( arc.endAngleRad ) * rArc,
+                           arc.center.y + std::sin( arc.endAngleRad ) * rArc };
+    pickEarlierHit( best, sweepCircleVsCircle( startPos, delta, r, pStart, 0.0F ) );
+    pickEarlierHit( best, sweepCircleVsCircle( startPos, delta, r, pEnd, 0.0F ) );
+
+    return best;
+}
+
+std::optional<SweepHit> sweepCircleVsMovingCircle( math::Vec2 posA, math::Vec2 deltaA, float radiusA,
+                                                   math::Vec2 posB, math::Vec2 deltaB, float radiusB ) noexcept
+{
+    if( !isFiniteVec( posA ) || !isFiniteVec( deltaA ) || !isFiniteVec( posB ) || !isFiniteVec( deltaB ) ||
+        !std::isfinite( radiusA ) || !std::isfinite( radiusB ) )
+    {
+        return std::nullopt;
+    }
+    const math::Vec2 relDelta = deltaA - deltaB;
+    auto hit = sweepCircleVsCircle( posA, relDelta, radiusA, posB, radiusB );
+    if( !hit.has_value() )
+    {
+        return std::nullopt;
+    }
+    const math::Vec2 hitA = posA + deltaA * hit->toi;
+    const math::Vec2 hitB = posB + deltaB * hit->toi;
+    const math::Vec2 diff = hitA - hitB;
+    const float dist = math::length( diff );
+    const math::Vec2 normal = dist > kEps ? ( diff / dist ) : fallbackNormalFromDelta( relDelta );
+    hit->normal = normal;
+    hit->point = hitB + normal * std::max( 0.0F, radiusB );
+    return hit;
+}
+
+} // namespace pck::core::physics
