@@ -50,7 +50,7 @@ namespace
     return *parsed;
 }
 
-void launchCurrentBall(const PinballEngine& engine, const float dt = 1.0F / 120.0F )
+void launchCurrentBall( PinballEngine& engine, const float dt = 1.0F / 120.0F )
 {
     for( int i = 0; i < 6; ++i )
     {
@@ -68,7 +68,7 @@ void launchCurrentBall(const PinballEngine& engine, const float dt = 1.0F / 120.
 
 PCK_TEST_CASE( "loadTableJson preserves prior valid state on invalid JSON" )
 {
-    const PinballEngine engine;
+    PinballEngine engine;
     const auto ok = engine.loadTableJson( loadClassicStarterJson() );
     PCK_REQUIRE( ok.has_value() );
     PCK_REQUIRE( engine.loadedTable() != nullptr );
@@ -87,7 +87,7 @@ PCK_TEST_CASE( "loadTableJson preserves prior valid state on invalid JSON" )
 
 PCK_TEST_CASE( "full PinballEngine lifecycle from Attract to GameOver and reset preserves highScore" )
 {
-    const PinballEngine engine;
+    PinballEngine engine;
     auto table = loadClassicStarterDef();
     table.playfield.ballsPerGame = 2U;
     table.playfield.ballSaveSeconds = 1.0F;
@@ -168,7 +168,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallLaunchedEvent{ .ball = ecs::kNullEntity, .speed = 1200.0F } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 0U };
+        ecs::StepContext ctx{
+            .dt = 0.02F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 0U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -180,7 +181,12 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     {
         events.push( ecs::BumperHitEvent{ .ball = ecs::kNullEntity, .bumper = world.bumperEntities[0] } );
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.1F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( hit + 1 ) };
+        ecs::StepContext ctx{ .dt = 0.1F,
+                              .input = in,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( hit + 1 ) };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -195,24 +201,28 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::SaucerEvent{ .ball = ecs::kNullEntity, .saucer = world.saucerEntities[0], .ejected = false } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.1F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 4U };
+        ecs::StepContext ctx{
+            .dt = 0.1F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 4U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
     PCK_CHECK( state.multiballActive );
     int activeBalls = 0;
-    registry.each<phys::Ball>( [&]( ecs::Entity, const phys::Ball& b ) {
-        if( b.active )
+    registry.each<phys::Ball>(
+        [&]( ecs::Entity, const phys::Ball& b )
         {
-            ++activeBalls;
-        }
-    } );
+            if( b.active )
+            {
+                ++activeBalls;
+            }
+        } );
     PCK_CHECK_EQ( activeBalls, 2 );
 
     // Expire combo window -> multiplier resets to 1.
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 2.5F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 5U };
+        ecs::StepContext ctx{
+            .dt = 2.5F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 5U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -224,7 +234,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::TiltEvent{ true } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 6U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 6U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -238,7 +249,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BumperHitEvent{ .ball = ecs::kNullEntity, .bumper = world.bumperEntities[0] } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 7U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 7U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -249,7 +261,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallDrainedEvent{ ecs::kNullEntity } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 8U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 8U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -260,7 +273,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     // Finish drain pause -> ReadyToLaunch with tilt cleared and flippers re-enabled.
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.7F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 9U };
+        ecs::StepContext ctx{
+            .dt = 0.7F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 9U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -272,7 +286,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallLaunchedEvent{ .ball = ecs::kNullEntity, .speed = 1200.0F } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 10U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 10U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -280,7 +295,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallDrainedEvent{ ecs::kNullEntity } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 11U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 11U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -294,7 +310,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallLaunchedEvent{ .ball = ecs::kNullEntity, .speed = 1200.0F } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 12U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 12U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -303,7 +320,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallDrainedEvent{ ecs::kNullEntity } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 13U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 13U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -314,7 +332,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     // Drain final ball (ball 3) -> GameOver.
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.7F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 14U };
+        ecs::StepContext ctx{
+            .dt = 0.7F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 14U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -323,14 +342,16 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallLaunchedEvent{ .ball = ecs::kNullEntity, .speed = 1200.0F } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 15U };
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 15U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
     PCK_CHECK( state.ballSaveTimer > 0.0F );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 6.0F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 16U };
+        ecs::StepContext ctx{
+            .dt = 6.0F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 16U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -338,7 +359,8 @@ PCK_TEST_CASE( "scoring, combos, multiplier, extra ball, multiball, ball-save, t
     events.push( ecs::BallDrainedEvent{ ecs::kNullEntity } );
     {
         ecs::InputSnapshot in{};
-        ecs::StepContext ctx{ .dt = 0.7F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 17U };
+        ecs::StepContext ctx{
+            .dt = 0.7F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 17U };
         rules::stepRules( ctx, table, world, state, nudgeState );
         events.clear();
     }
@@ -361,7 +383,7 @@ PCK_TEST_CASE( "lamp animation patterns and snapshot completeness" )
     const float c1 = rules::evaluateLampIntensity( rules::LampPattern::Chase, 0.0F, 1U, 0.0F );
     PCK_CHECK( c0 != c1 );
 
-    const PinballEngine engine;
+    PinballEngine engine;
     const auto table = loadClassicStarterDef();
     PCK_REQUIRE( engine.loadTable( table ).has_value() );
     engine.startGame();
@@ -389,8 +411,8 @@ PCK_TEST_CASE( "lamp animation patterns and snapshot completeness" )
 PCK_TEST_CASE( "PinballEngine replays identically bit-for-bit given identical inputs" )
 {
     const std::string json = loadClassicStarterJson();
-    const PinballEngine a;
-    const PinballEngine b;
+    PinballEngine a;
+    PinballEngine b;
     PCK_REQUIRE( a.loadTableJson( json ).has_value() );
     PCK_REQUIRE( b.loadTableJson( json ).has_value() );
     a.startGame();
@@ -429,6 +451,73 @@ PCK_TEST_CASE( "PinballEngine replays identically bit-for-bit given identical in
                   std::bit_cast<std::uint64_t>( sb.balls[0].position ) );
     PCK_CHECK_EQ( std::bit_cast<std::uint64_t>( sa.balls[0].velocity ),
                   std::bit_cast<std::uint64_t>( sb.balls[0].velocity ) );
+}
+
+PCK_TEST_CASE( "ramp traversal awards points with multiplier and is suppressed on tilt" )
+{
+    auto table = loadClassicStarterDef();
+    table.scoringRules.comboWindowSeconds = 3.0F;
+    table.scoringRules.maxMultiplier = 4U;
+    table.scoringRules.multiballTriggerTag.clear();
+
+    ecs::Registry registry;
+    ecs::CommandBuffer commands;
+    ecs::EventQueue events;
+    const mech::TableWorldHandle world = mech::buildWorldFromTable( table, registry );
+    PCK_REQUIRE( !world.rampEntities.empty() );
+    const ecs::Entity rampEnt = world.rampEntities[0];
+    const auto& rampSensor = registry.get<mech::RampSensor>( rampEnt );
+    const std::uint64_t expectedBase = rampSensor.pointsAwarded;
+    PCK_REQUIRE( expectedBase > 0U );
+
+    rules::GameState state{};
+    phys::NudgeState nudgeState{};
+    rules::startNewGame( table, world, registry, state, nudgeState );
+
+    events.push( ecs::BallLaunchedEvent{ .ball = ecs::kNullEntity, .speed = 1200.0F } );
+    {
+        ecs::InputSnapshot in{};
+        ecs::StepContext ctx{
+            .dt = 0.02F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 0U };
+        rules::stepRules( ctx, table, world, state, nudgeState );
+        events.clear();
+    }
+
+    // First ramp entry -> 1x base points, multiplier advances on second entry -> 2x base points.
+    events.push( ecs::RolloverEvent{ .ball = ecs::kNullEntity, .rollover = rampEnt } );
+    {
+        ecs::InputSnapshot in{};
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 1U };
+        rules::stepRules( ctx, table, world, state, nudgeState );
+        events.clear();
+    }
+    PCK_CHECK_EQ( state.score, expectedBase );
+    PCK_CHECK_EQ( state.multiplier, 1U );
+
+    events.push( ecs::RolloverEvent{ .ball = ecs::kNullEntity, .rollover = rampEnt } );
+    {
+        ecs::InputSnapshot in{};
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 2U };
+        rules::stepRules( ctx, table, world, state, nudgeState );
+        events.clear();
+    }
+    PCK_CHECK_EQ( state.multiplier, 2U );
+    PCK_CHECK_EQ( state.score, expectedBase + expectedBase * 2U );
+
+    // Tilt lockout suppresses ramp scoring.
+    events.push( ecs::TiltEvent{ .lockout = true } );
+    events.push( ecs::RolloverEvent{ .ball = ecs::kNullEntity, .rollover = rampEnt } );
+    {
+        ecs::InputSnapshot in{};
+        ecs::StepContext ctx{
+            .dt = 0.05F, .input = in, .registry = registry, .commands = commands, .events = events, .tickIndex = 3U };
+        rules::stepRules( ctx, table, world, state, nudgeState );
+        events.clear();
+    }
+    PCK_CHECK( state.tilted );
+    PCK_CHECK_EQ( state.score, expectedBase + expectedBase * 2U );
 }
 
 int main()

@@ -27,7 +27,7 @@ namespace detail
 /// Type-erased pool interface used only for Registry-owned storage (I.25, C.67, C.127).
 class IComponentPool
 {
-public:
+  public:
     IComponentPool() = default;
     virtual ~IComponentPool() = default;
     IComponentPool( const IComponentPool& ) = delete;
@@ -42,15 +42,13 @@ public:
 } // namespace detail
 
 /// Contiguous sparse-set storage: dense component and entity arrays with a sparse index map.
-template <typename T>
-class ComponentPool final : public detail::IComponentPool
+template <typename T> class ComponentPool final : public detail::IComponentPool
 {
-public:
+  public:
     static_assert( std::is_move_assignable_v<T> && std::is_move_constructible_v<T> );
 
     /// Adds or replaces the component of `entity`; returns a reference valid until the next structural change.
-    template <typename... Args>
-    T& emplace(const Entity entity, Args&&... args )
+    template <typename... Args> T& emplace( const Entity entity, Args&&... args )
     {
         if( T* existing = tryGet( entity ) )
         {
@@ -67,22 +65,22 @@ public:
         return dense_.back();
     }
 
-    [[nodiscard]] bool has(const Entity entity ) const noexcept { return find( entity ) != kAbsent; }
+    [[nodiscard]] bool has( const Entity entity ) const noexcept { return find( entity ) != kAbsent; }
 
-    [[nodiscard]] T* tryGet(const Entity entity ) noexcept
+    [[nodiscard]] T* tryGet( const Entity entity ) noexcept
     {
         const std::uint32_t pos = find( entity );
         return pos == kAbsent ? nullptr : &dense_[pos];
     }
 
-    [[nodiscard]] const T* tryGet(const Entity entity ) const noexcept
+    [[nodiscard]] const T* tryGet( const Entity entity ) const noexcept
     {
         const std::uint32_t pos = find( entity );
         return pos == kAbsent ? nullptr : &dense_[pos];
     }
 
     /// Removes the component with swap-and-pop; returns false when absent.
-    bool remove(const Entity entity ) override
+    bool remove( const Entity entity ) override
     {
         const std::uint32_t pos = find( entity );
         if( pos == kAbsent )
@@ -114,10 +112,10 @@ public:
     [[nodiscard]] std::span<T> components() noexcept { return dense_; }
     [[nodiscard]] std::span<const T> components() const noexcept { return dense_; }
 
-private:
+  private:
     static constexpr std::uint32_t kAbsent = Entity::kInvalidIndex;
 
-    [[nodiscard]] std::uint32_t find(const Entity entity ) const noexcept
+    [[nodiscard]] std::uint32_t find( const Entity entity ) const noexcept
     {
         if( entity.isNull() || entity.index >= sparse_.size() )
         {
@@ -132,13 +130,12 @@ private:
     std::vector<std::uint32_t> sparse_;
 };
 
-template <typename RegistryT, typename... Ts>
-class View;
+template <typename RegistryT, typename... Ts> class View;
 
 /// Owns entities and their component pools. Slots are recycled LIFO for deterministic handles.
 class Registry
 {
-public:
+  public:
     [[nodiscard]] Entity createEntity();
 
     /// Destroys `entity` and all its components; returns false for stale or null handles.
@@ -152,8 +149,7 @@ public:
     [[nodiscard]] std::size_t aliveCount() const noexcept { return aliveCount_; }
 
     /// Adds or replaces a component. Throws std::invalid_argument when `entity` is not alive.
-    template <typename T, typename... Args>
-    T& emplace( Entity entity, Args&&... args )
+    template <typename T, typename... Args> T& emplace( Entity entity, Args&&... args )
     {
         if( !isAlive( entity ) )
         {
@@ -163,8 +159,7 @@ public:
     }
 
     /// Returns the component. Throws std::out_of_range when absent.
-    template <typename T, typename Self>
-    [[nodiscard]] auto& get( this Self& self, Entity entity )
+    template <typename T, typename Self> [[nodiscard]] auto& get( this Self& self, Entity entity )
     {
         auto* component = self.template tryGet<T>( entity );
         if( component == nullptr )
@@ -175,23 +170,20 @@ public:
     }
 
     /// Returns a pointer to the component, or nullptr when absent or the handle is stale.
-    template <typename T, typename Self>
-    [[nodiscard]] auto* tryGet( this Self& self, Entity entity ) noexcept
+    template <typename T, typename Self> [[nodiscard]] auto* tryGet( this Self& self, Entity entity ) noexcept
     {
         auto* found = self.template findPool<T>();
         using Result = decltype( found->tryGet( entity ) );
         return found == nullptr ? Result{ nullptr } : found->tryGet( entity );
     }
 
-    template <typename T>
-    [[nodiscard]] bool has(const Entity entity ) const noexcept
+    template <typename T> [[nodiscard]] bool has( const Entity entity ) const noexcept
     {
         return tryGet<T>( entity ) != nullptr;
     }
 
     /// Removes the component; returns false when absent.
-    template <typename T>
-    bool remove( Entity entity )
+    template <typename T> bool remove( Entity entity )
     {
         auto* found = findPool<T>();
         return found != nullptr && found->remove( entity );
@@ -201,11 +193,12 @@ public:
     /// owning all `Ts`, in the dense order of the first type's pool. Do not change structure
     /// inside `fn`; queue such changes in a CommandBuffer instead.
     template <typename... Ts, typename Self, typename F>
-    void each( this Self& self, F&& fn )
+    void each( this Self& self, F&& fn ) // NOLINT(cppcoreguidelines-missing-std-forward) -- invoked per entity in loop
     {
         static_assert( sizeof...( Ts ) > 0, "each requires at least one component type" );
         const auto pools = std::make_tuple( self.template findPool<Ts>()... );
-        if(const bool allPresent = std::apply( []( const auto*... p ) { return ( ( p != nullptr ) && ... ); }, pools ); !allPresent )
+        if( const bool allPresent = std::apply( []( const auto*... p ) { return ( ( p != nullptr ) && ... ); }, pools );
+            !allPresent )
         {
             return;
         }
@@ -225,15 +218,12 @@ public:
         }
     }
 
-    template <typename... Ts>
-    [[nodiscard]] View<Registry, Ts...> view() noexcept;
+    template <typename... Ts> [[nodiscard]] View<Registry, Ts...> view() noexcept;
 
-    template <typename... Ts>
-    [[nodiscard]] View<const Registry, Ts...> view() const noexcept;
+    template <typename... Ts> [[nodiscard]] View<const Registry, Ts...> view() const noexcept;
 
-private:
-    template <typename T>
-    ComponentPool<T>& pool()
+  private:
+    template <typename T> ComponentPool<T>& pool()
     {
         auto& slot = pools_[std::type_index( typeid( T ) )];
         if( !slot )
@@ -243,15 +233,13 @@ private:
         return static_cast<ComponentPool<T>&>( *slot );
     }
 
-    template <typename T>
-    [[nodiscard]] ComponentPool<T>* findPool() noexcept
+    template <typename T> [[nodiscard]] ComponentPool<T>* findPool() noexcept
     {
         const auto it = pools_.find( std::type_index( typeid( T ) ) );
         return it == pools_.end() ? nullptr : static_cast<ComponentPool<T>*>( it->second.get() );
     }
 
-    template <typename T>
-    [[nodiscard]] const ComponentPool<T>* findPool() const noexcept
+    template <typename T> [[nodiscard]] const ComponentPool<T>* findPool() const noexcept
     {
         const auto it = pools_.find( std::type_index( typeid( T ) ) );
         return it == pools_.end() ? nullptr : static_cast<const ComponentPool<T>*>( it->second.get() );
@@ -265,37 +253,30 @@ private:
 };
 
 /// Non-owning view over entities owning all `Ts`. `RegistryT` is `Registry` or `const Registry`.
-template <typename RegistryT, typename... Ts>
-class View
+template <typename RegistryT, typename... Ts> class View
 {
-public:
+  public:
     explicit View( RegistryT& registry ) noexcept : registry_{ &registry } {}
 
-    template <typename F>
-    void each( F&& fn ) const
-    {
-        registry_->template each<Ts...>( std::forward<F>( fn ) );
-    }
+    template <typename F> void each( F&& fn ) const { registry_->template each<Ts...>( std::forward<F>( fn ) ); }
 
     [[nodiscard]] std::vector<Entity> entities() const
     {
         std::vector<Entity> result;
-        registry_->template each<Ts...>( [&result](const Entity e, const auto&... ) { result.push_back( e ); } );
+        registry_->template each<Ts...>( [&result]( const Entity e, const auto&... ) { result.push_back( e ); } );
         return result;
     }
 
-private:
+  private:
     RegistryT* registry_;
 };
 
-template <typename... Ts>
-View<Registry, Ts...> Registry::view() noexcept
+template <typename... Ts> View<Registry, Ts...> Registry::view() noexcept
 {
     return View<Registry, Ts...>{ *this };
 }
 
-template <typename... Ts>
-View<const Registry, Ts...> Registry::view() const noexcept
+template <typename... Ts> View<const Registry, Ts...> Registry::view() const noexcept
 {
     return View<const Registry, Ts...>{ *this };
 }

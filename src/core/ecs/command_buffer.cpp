@@ -5,13 +5,13 @@ namespace pck::core::ecs
 
 PendingEntity CommandBuffer::createEntity()
 {
-    const PendingEntity pending{ pendingCount_++ };
+    const PendingEntity pending{ .slot = pendingCount_++ };
     // Creation commands carry no payload; flush() handles them via the created list.
-    commands_.emplace_back( Command{} );
+    commands_.emplace_back();
     return pending;
 }
 
-void CommandBuffer::destroyEntity( EntityRef target )
+void CommandBuffer::destroyEntity( const EntityRef target )
 {
     commands_.emplace_back( [target]( Registry& registry, const std::span<const Entity> created )
                             { registry.destroyEntity( resolve( target, created ) ); } );
@@ -22,7 +22,7 @@ std::vector<Entity> CommandBuffer::flush( Registry& registry )
     const auto commands = std::exchange( commands_, {} );
     pendingCount_ = 0;
     std::vector<Entity> created;
-    for( auto& command : commands )
+    for( const auto& command : commands )
     {
         if( !command )
         {
@@ -36,7 +36,7 @@ std::vector<Entity> CommandBuffer::flush( Registry& registry )
     return created;
 }
 
-Entity CommandBuffer::resolve(const EntityRef target, const std::span<const Entity> created ) noexcept
+Entity CommandBuffer::resolve( const EntityRef target, const std::span<const Entity> created ) noexcept
 {
     if( const auto* pending = std::get_if<PendingEntity>( &target ) )
     {

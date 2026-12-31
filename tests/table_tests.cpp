@@ -82,10 +82,10 @@ namespace
         .height = 36.0F,
         .maxPullDistance = 55.0F,
         .maxLaunchSpeed = 1500.0F,
-        .laneRect = {.min = { .x = 362.0F, .y = 180.0F }, .max = { .x = 398.0F, .y = 775.0F }},
+        .laneRect = { .min = { .x = 362.0F, .y = 180.0F }, .max = { .x = 398.0F, .y = 775.0F } },
     };
     table.drain = tbl::DrainDefinition{
-        .rect = {.min = { .x = 130.0F, .y = 765.0F }, .max = { .x = 230.0F, .y = 795.0F }},
+        .rect = { .min = { .x = 130.0F, .y = 765.0F }, .max = { .x = 230.0F, .y = 795.0F } },
     };
     return table;
 }
@@ -99,8 +99,7 @@ namespace
 
 PCK_TEST_CASE( "Classic starter asset parses, validates, and contains all element types" )
 {
-    const std::filesystem::path assetPath =
-        std::filesystem::path{ PCK_ASSETS_DIR } / "tables" / "classic_starter.json";
+    const std::filesystem::path assetPath = std::filesystem::path{ PCK_ASSETS_DIR } / "tables" / "classic_starter.json";
     const std::string json = readTextFile( assetPath );
 
     const auto parsed = tbl::parseTableDefinition( json );
@@ -145,8 +144,7 @@ PCK_TEST_CASE( "Classic starter asset parses, validates, and contains all elemen
 
 PCK_TEST_CASE( "Round-trip serialization preserves fields and passes validation" )
 {
-    const std::filesystem::path assetPath =
-        std::filesystem::path{ PCK_ASSETS_DIR } / "tables" / "classic_starter.json";
+    const std::filesystem::path assetPath = std::filesystem::path{ PCK_ASSETS_DIR } / "tables" / "classic_starter.json";
     const auto original = tbl::parseTableDefinition( readTextFile( assetPath ) );
     PCK_REQUIRE( original.has_value() );
 
@@ -322,8 +320,8 @@ PCK_TEST_CASE( "Validator rejects wrong schemaVersion, out-of-bounds coordinates
         table.flippers[0].length = 0.0F;
         table.flippers[0].activeAngleRad = table.flippers[0].restAngleRad;
         table.plunger.maxLaunchSpeed = -10.0F;
-        table.plunger.laneRect = {.min = { .x = 390.0F, .y = 700.0F }, .max = { .x = 420.0F, .y = 780.0F }};
-        table.drain.rect = {.min = { .x = 200.0F, .y = 790.0F }, .max = { .x = 150.0F, .y = 780.0F }};
+        table.plunger.laneRect = { .min = { .x = 390.0F, .y = 700.0F }, .max = { .x = 420.0F, .y = 780.0F } };
+        table.drain.rect = { .min = { .x = 200.0F, .y = 790.0F }, .max = { .x = 150.0F, .y = 780.0F } };
         table.bumpers.push_back( tbl::BumperDefinition{
             .id = "bad_bumper",
             .position = { .x = 5.0F, .y = 50.0F },
@@ -446,7 +444,9 @@ PCK_TEST_CASE( "Schema v1 backward compatibility and v2 ramps, upperPlayfields, 
     };
     v2.ramps.push_back( tbl::RampDefinition{
         .id = "upper_ramp",
-        .points = { { .x = 80.0F, .y = 220.0F, .z = 0.0F }, { .x = 180.0F, .y = 160.0F, .z = 36.0F }, { .x = 300.0F, .y = 480.0F, .z = 14.0F } },
+        .points = { { .x = 80.0F, .y = 220.0F, .z = 0.0F },
+                    { .x = 180.0F, .y = 160.0F, .z = 36.0F },
+                    { .x = 300.0F, .y = 480.0F, .z = 14.0F } },
         .width = 36.0F,
         .wallHeight = 20.0F,
         .restitution = 0.4F,
@@ -460,7 +460,7 @@ PCK_TEST_CASE( "Schema v1 backward compatibility and v2 ramps, upperPlayfields, 
     } );
     v2.upperPlayfields.push_back( tbl::UpperPlayfieldDefinition{
         .id = "mini_pf",
-        .bounds = {.min = { .x = 60.0F, .y = 120.0F }, .max = { .x = 260.0F, .y = 320.0F }},
+        .bounds = { .min = { .x = 60.0F, .y = 120.0F }, .max = { .x = 260.0F, .y = 320.0F } },
         .z = 42.0F,
         .thickness = 6.0F,
         .transparent = true,
@@ -495,7 +495,7 @@ PCK_TEST_CASE( "Validator rejects invalid v2 ramps, Z elevations, camera presets
     } );
     table.upperPlayfields.push_back( tbl::UpperPlayfieldDefinition{
         .id = "bad_upper",
-        .bounds = {.min = { .x = 350.0F, .y = 100.0F }, .max = { .x = 450.0F, .y = 300.0F }}, // outside width=400
+        .bounds = { .min = { .x = 350.0F, .y = 100.0F }, .max = { .x = 450.0F, .y = 300.0F } }, // outside width=400
         .z = 0.0F,
         .thickness = -1.0F,
         .opacity = 1.2F,

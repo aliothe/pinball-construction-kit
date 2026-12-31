@@ -29,10 +29,9 @@ inline constexpr Entity kNullEntity{};
 
 } // namespace pck::core::ecs
 
-template <>
-struct std::hash<pck::core::ecs::Entity>
+template <> struct std::hash<pck::core::ecs::Entity>
 {
-    [[nodiscard]] std::size_t operator()(const pck::core::ecs::Entity e ) const noexcept
+    [[nodiscard]] std::size_t operator()( const pck::core::ecs::Entity e ) const noexcept
     {
         const std::uint64_t packed = ( static_cast<std::uint64_t>( e.generation ) << 32U ) | e.index;
         return std::hash<std::uint64_t>{}( packed );

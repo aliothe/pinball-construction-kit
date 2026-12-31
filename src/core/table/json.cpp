@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <format>
+#include <memory>
 #include <system_error>
 
 namespace pck::core::table::detail
@@ -16,12 +17,12 @@ namespace
 
 constexpr std::size_t kMaxNestingDepth = 128U;
 
-[[nodiscard]] bool isHexDigit(const char ch ) noexcept
+[[nodiscard]] bool isHexDigit( const char ch ) noexcept
 {
     return ( ch >= '0' && ch <= '9' ) || ( ch >= 'a' && ch <= 'f' ) || ( ch >= 'A' && ch <= 'F' );
 }
 
-[[nodiscard]] std::uint32_t hexDigitValue(const char ch ) noexcept
+[[nodiscard]] std::uint32_t hexDigitValue( const char ch ) noexcept
 {
     if( ch >= '0' && ch <= '9' )
     {
@@ -62,8 +63,8 @@ void appendUtf8( std::string& out, const std::uint32_t codePoint )
 
 class JsonParser final
 {
-public:
-    explicit JsonParser(const std::string_view input ) noexcept : input_( input ) {}
+  public:
+    explicit JsonParser( const std::string_view input ) noexcept : input_( input ) {}
 
     [[nodiscard]] std::expected<JsonValue, JsonParseError> parse()
     {
@@ -85,7 +86,7 @@ public:
         return root;
     }
 
-private:
+  private:
     [[nodiscard]] bool atEnd() const noexcept { return pos_ >= input_.size(); }
     [[nodiscard]] char peek() const noexcept { return input_[pos_]; }
 
@@ -108,7 +109,7 @@ private:
     {
         while( !atEnd() )
         {
-            if(const char ch = peek(); ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' )
+            if( const char ch = peek(); ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' )
             {
                 advance();
             }
@@ -124,7 +125,7 @@ private:
         return std::unexpected( JsonParseError{ .message = std::move( message ), .line = line_, .column = column_ } );
     }
 
-    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseValue(const std::size_t depth )
+    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseValue( const std::size_t depth )
     {
         if( depth > kMaxNestingDepth )
         {
@@ -178,8 +179,8 @@ private:
     }
 
     template <typename T>
-    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseLiteral( std::string_view literal, T val,
-                                                                         const std::size_t startLine, const std::size_t startCol )
+    [[nodiscard]] std::expected<JsonValue, JsonParseError>
+    parseLiteral( std::string_view literal, T val, const std::size_t startLine, const std::size_t startCol )
     {
         for( const char expected : literal )
         {
@@ -305,7 +306,8 @@ private:
         return makeError( "unterminated string literal" );
     }
 
-    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseNumber(const std::size_t startLine, const std::size_t startCol )
+    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseNumber( const std::size_t startLine,
+                                                                        const std::size_t startCol )
     {
         const std::size_t startPos = pos_;
         if( peek() == '-' )
@@ -369,7 +371,9 @@ private:
         const std::string_view token = input_.substr( startPos, pos_ - startPos );
         double number = 0.0;
 #if defined( __cpp_lib_to_chars ) && __cpp_lib_to_chars >= 201611L && !defined( __EMSCRIPTEN__ )
-        if(const auto [ptr, ec] = std::from_chars( token.data(), token.data() + token.size(), number ); ec != std::errc{} || ptr != token.data() + token.size() || !std::isfinite( number ) )
+        if( const auto [ptr, ec] =
+                std::from_chars( std::to_address( token.begin() ), std::to_address( token.end() ), number );
+            ec != std::errc{} || ptr != std::to_address( token.end() ) || !std::isfinite( number ) )
         {
             return makeError( std::format( "number '{}' is out of finite double range", token ) );
         }
@@ -385,8 +389,8 @@ private:
         return JsonValue{ .value = number, .line = startLine, .column = startCol };
     }
 
-    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseArray(const std::size_t depth, const std::size_t startLine,
-                                                                       const std::size_t startCol )
+    [[nodiscard]] std::expected<JsonValue, JsonParseError>
+    parseArray( const std::size_t depth, const std::size_t startLine, const std::size_t startCol )
     {
         advance(); // '['
         JsonArray elements;
@@ -422,8 +426,8 @@ private:
         }
     }
 
-    [[nodiscard]] std::expected<JsonValue, JsonParseError> parseObject(const std::size_t depth, const std::size_t startLine,
-                                                                        const std::size_t startCol )
+    [[nodiscard]] std::expected<JsonValue, JsonParseError>
+    parseObject( const std::size_t depth, const std::size_t startLine, const std::size_t startCol )
     {
         advance(); // '{'
         JsonObject members;
@@ -453,8 +457,9 @@ private:
                 static_cast<void>( existingVal );
                 if( existingKey == *key )
                 {
-                    return std::unexpected( JsonParseError{
-                        .message = std::format( "duplicate object key '{}'", *key ), .line = keyLine, .column = keyCol } );
+                    return std::unexpected( JsonParseError{ .message = std::format( "duplicate object key '{}'", *key ),
+                                                            .line = keyLine,
+                                                            .column = keyCol } );
                 }
             }
 
@@ -545,7 +550,8 @@ void appendNumber( std::string& out, const double value )
         return;
     }
     std::array<char, 64> buffer{};
-    if(const auto [ptr, ec] = std::to_chars( buffer.data(), buffer.data() + buffer.size(), value ); ec == std::errc{} )
+    if( const auto [ptr, ec] = std::to_chars( buffer.data(), std::to_address( buffer.end() ), value );
+        ec == std::errc{} )
     {
         out.append( buffer.data(), ptr );
     }
@@ -555,15 +561,15 @@ void appendNumber( std::string& out, const double value )
     }
 }
 
-void appendIndent( std::string& out, const int depth, const int indentSpaces )
+void appendIndent( std::string& out, const std::size_t depth, const std::size_t indentSpaces )
 {
-    if( indentSpaces > 0 )
+    if( depth > 0U && indentSpaces > 0U )
     {
-        out.append( static_cast<std::size_t>( depth * indentSpaces ), ' ' );
+        out.append( depth * indentSpaces, ' ' );
     }
 }
 
-void serializeValue( std::string& out, const JsonValue& node, const int depth, const int indentSpaces )
+void serializeValue( std::string& out, const JsonValue& node, const std::size_t depth, const std::size_t indentSpaces )
 {
     if( node.isNull() )
     {
@@ -599,14 +605,14 @@ void serializeValue( std::string& out, const JsonValue& node, const int depth, c
             {
                 out.push_back( ',' );
             }
-            if( indentSpaces > 0 )
+            if( indentSpaces > 0U )
             {
                 out.push_back( '\n' );
-                appendIndent( out, depth + 1, indentSpaces );
+                appendIndent( out, depth + 1U, indentSpaces );
             }
-            serializeValue( out, ( *arr )[i], depth + 1, indentSpaces );
+            serializeValue( out, ( *arr )[i], depth + 1U, indentSpaces );
         }
-        if( indentSpaces > 0 )
+        if( indentSpaces > 0U )
         {
             out.push_back( '\n' );
             appendIndent( out, depth, indentSpaces );
@@ -628,16 +634,16 @@ void serializeValue( std::string& out, const JsonValue& node, const int depth, c
             {
                 out.push_back( ',' );
             }
-            if( indentSpaces > 0 )
+            if( indentSpaces > 0U )
             {
                 out.push_back( '\n' );
-                appendIndent( out, depth + 1, indentSpaces );
+                appendIndent( out, depth + 1U, indentSpaces );
             }
             appendEscapedString( out, ( *obj )[i].first );
-            out.append( indentSpaces > 0 ? ": " : ":" );
-            serializeValue( out, ( *obj )[i].second, depth + 1, indentSpaces );
+            out.append( indentSpaces > 0U ? ": " : ":" );
+            serializeValue( out, ( *obj )[i].second, depth + 1U, indentSpaces );
         }
-        if( indentSpaces > 0 )
+        if( indentSpaces > 0U )
         {
             out.push_back( '\n' );
             appendIndent( out, depth, indentSpaces );
@@ -648,7 +654,7 @@ void serializeValue( std::string& out, const JsonValue& node, const int depth, c
 
 } // namespace
 
-const JsonValue* JsonValue::findField(const std::string_view key ) const noexcept
+const JsonValue* JsonValue::findField( const std::string_view key ) const noexcept
 {
     const auto* obj = std::get_if<JsonObject>( &value );
     if( obj == nullptr )
@@ -665,7 +671,7 @@ const JsonValue* JsonValue::findField(const std::string_view key ) const noexcep
     return nullptr;
 }
 
-std::expected<JsonValue, JsonParseError> parseJson(const std::string_view input )
+std::expected<JsonValue, JsonParseError> parseJson( const std::string_view input )
 {
     JsonParser parser{ input };
     return parser.parse();
@@ -674,8 +680,9 @@ std::expected<JsonValue, JsonParseError> parseJson(const std::string_view input 
 std::string serializeJson( const JsonValue& root, const int indentSpaces )
 {
     std::string out;
-    serializeValue( out, root, 0, indentSpaces );
-    if( indentSpaces > 0 )
+    const std::size_t spaces = indentSpaces > 0 ? static_cast<std::size_t>( indentSpaces ) : 0U;
+    serializeValue( out, root, 0U, spaces );
+    if( spaces > 0U )
     {
         out.push_back( '\n' );
     }

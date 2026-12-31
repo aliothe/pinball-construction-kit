@@ -1,12 +1,12 @@
-#include <ranges>
 #include <pck/core/ecs/registry.hpp>
+#include <ranges>
 
 namespace pck::core::ecs
 {
 
 Entity Registry::createEntity()
 {
-    std::uint32_t index;
+    std::uint32_t index = 0U;
     if( !freeList_.empty() )
     {
         index = freeList_.back();
@@ -27,13 +27,13 @@ Entity Registry::createEntity()
     return Entity{ .index = index, .generation = generations_[index] };
 }
 
-bool Registry::destroyEntity(const Entity entity )
+bool Registry::destroyEntity( const Entity entity )
 {
     if( !isAlive( entity ) )
     {
         return false;
     }
-    for(const auto &componentPool: pools_ | std::views::values)
+    for( const auto& componentPool : pools_ | std::views::values )
     {
         componentPool->remove( entity );
     }
@@ -44,15 +44,15 @@ bool Registry::destroyEntity(const Entity entity )
     return true;
 }
 
-bool Registry::isAlive(const Entity entity ) const noexcept
+bool Registry::isAlive( const Entity entity ) const noexcept
 {
-    return !entity.isNull() && entity.index < generations_.size() && alive_[entity.index]
-        && generations_[entity.index] == entity.generation;
+    return !entity.isNull() && entity.index < generations_.size() && alive_[entity.index] &&
+           generations_[entity.index] == entity.generation;
 }
 
 void Registry::clear()
 {
-    for(const auto &componentPool: pools_ | std::views::values)
+    for( const auto& componentPool : pools_ | std::views::values )
     {
         componentPool->clear();
     }

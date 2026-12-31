@@ -70,10 +70,9 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     };
 
     const float restTopY = plungerRestTopY( table.plunger );
-    const float spawnY =
-        math::clamp( restTopY - table.playfield.ballRadius - 1.0F,
-                     table.plunger.laneRect.min.y + table.playfield.ballRadius + 1.0F,
-                     table.plunger.laneRect.max.y - table.playfield.ballRadius );
+    const float spawnY = math::clamp( restTopY - table.playfield.ballRadius - 1.0F,
+                                      table.plunger.laneRect.min.y + table.playfield.ballRadius + 1.0F,
+                                      table.plunger.laneRect.max.y - table.playfield.ballRadius );
     handle.ballSpawnPosition = math::Vec2{ .x = table.plunger.position.x, .y = spawnY };
 
     // Static polyline walls.
@@ -83,8 +82,8 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
         {
             continue;
         }
-        const std::size_t segmentCount = wall.closed && wall.polyline.size() >= 3U ? wall.polyline.size()
-                                                                                   : wall.polyline.size() - 1U;
+        const std::size_t segmentCount =
+            wall.closed && wall.polyline.size() >= 3U ? wall.polyline.size() : wall.polyline.size() - 1U;
         for( std::size_t i = 0U; i < segmentCount; ++i )
         {
             const math::Vec2 a = wall.polyline[i];
@@ -98,29 +97,28 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Arc walls.
-    for( const auto&[id, center, radius, startAngle, endAngle, restitution, friction, z, height] : table.arcWalls )
+    for( const auto& [id, center, radius, startAngle, endAngle, restitution, friction, z, height] : table.arcWalls )
     {
         const ecs::Entity entity = registry.createEntity();
-        registry.emplace<physics::ArcCollider>( entity, center, radius, startAngle, endAngle, true,
-                                              z, z + height );
+        registry.emplace<physics::ArcCollider>( entity, center, radius, startAngle, endAngle, true, z, z + height );
         registry.emplace<physics::PhysicsMaterial>( entity, restitution, friction, 0.0F );
         registry.emplace<physics::ColliderTag>( entity, id, std::string{} );
         handle.arcWallEntities.push_back( entity );
     }
 
     // One-way gates.
-    for( const auto&[id, start, end, allowedDirection, z, height] : table.oneWayGates )
+    for( const auto& [id, start, end, allowedDirection, z, height] : table.oneWayGates )
     {
         const ecs::Entity entity = registry.createEntity();
-        registry.emplace<physics::OneWayGate>( entity, start, end, allowedDirection, true, z,
-                                             z + height );
+        registry.emplace<physics::OneWayGate>( entity, start, end, allowedDirection, true, z, z + height );
         registry.emplace<physics::PhysicsMaterial>( entity, 0.35F, 0.05F, 0.0F );
         registry.emplace<physics::ColliderTag>( entity, id, std::string{} );
         handle.gateEntities.push_back( entity );
     }
 
     // Flippers.
-    for( const auto&[id, side, pivot, length, baseRadius, tipRadius, restAngleRad, activeAngleRad, angularSpeedRadPerSec, restitution, z, height] : table.flippers )
+    for( const auto& [id, side, pivot, length, baseRadius, tipRadius, restAngleRad, activeAngleRad,
+                      angularSpeedRadPerSec, restitution, z, height] : table.flippers )
     {
         const ecs::Entity entity = registry.createEntity();
         Flipper flipper{
@@ -167,9 +165,9 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
             .z = table.plunger.z,
             .zHeight = table.plunger.zHeight,
         };
-        registry.emplace<physics::SegmentCollider>(
-            entity, math::Vec2{ .x = plunger.laneRect.min.x, .y = restTopY }, math::Vec2{ .x = plunger.laneRect.max.x, .y = restTopY },
-            true, table.plunger.z, table.plunger.z + table.plunger.zHeight );
+        registry.emplace<physics::SegmentCollider>( entity, math::Vec2{ .x = plunger.laneRect.min.x, .y = restTopY },
+                                                    math::Vec2{ .x = plunger.laneRect.max.x, .y = restTopY }, true,
+                                                    table.plunger.z, table.plunger.z + table.plunger.zHeight );
         registry.emplace<physics::PhysicsMaterial>( entity, 0.1F, 0.2F, 0.0F );
         registry.emplace<physics::ColliderTag>( entity, table.plunger.id, std::string{ "plunger_launch" } );
         registry.emplace<Plunger>( entity, std::move( plunger ) );
@@ -177,7 +175,7 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Pop bumpers.
-    for( const auto&[id, position, radius, kickImpulse, points, soundKey, lampTag, z, height] : table.bumpers )
+    for( const auto& [id, position, radius, kickImpulse, points, soundKey, lampTag, z, height] : table.bumpers )
     {
         const ecs::Entity entity = registry.createEntity();
         registry.emplace<physics::CircleCollider>( entity, position, radius, true, z, z + height );
@@ -198,7 +196,7 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Slingshots (parent entity + 3 edge SegmentCollider entities).
-    for( const auto&[id, a, b, c, activeEdge, kickImpulse, points, soundKey, lampTag, z, height] : table.slingshots )
+    for( const auto& [id, a, b, c, activeEdge, kickImpulse, points, soundKey, lampTag, z, height] : table.slingshots )
     {
         const ecs::Entity parent = registry.createEntity();
         registry.emplace<Slingshot>( parent, Slingshot{
@@ -236,7 +234,7 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
 
     // Targets + Drop target banks.
     std::map<std::string, std::vector<ecs::Entity>> dropBanks;
-    for( const auto&[id, start, end, kind, bankId, points, soundKey, lampTag, z, height] : table.targets )
+    for( const auto& [id, start, end, kind, bankId, points, soundKey, lampTag, z, height] : table.targets )
     {
         const ecs::Entity entity = registry.createEntity();
         registry.emplace<physics::SegmentCollider>( entity, start, end, true, z, z + height );
@@ -272,7 +270,7 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Rollover switches.
-    for( const auto&[id, position, radius, points, tag, soundKey, lampTag, z, height] : table.rollovers )
+    for( const auto& [id, position, radius, points, tag, soundKey, lampTag, z, height] : table.rollovers )
     {
         const ecs::Entity entity = registry.createEntity();
         registry.emplace<RolloverSwitch>( entity, RolloverSwitch{
@@ -290,7 +288,7 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Spinners.
-    for( const auto&[id, center, width, angleRad, pointsPerSpin, soundKey, z, height] : table.spinners )
+    for( const auto& [id, center, width, angleRad, pointsPerSpin, soundKey, z, height] : table.spinners )
     {
         const ecs::Entity entity = registry.createEntity();
         registry.emplace<Spinner>( entity, Spinner{
@@ -307,7 +305,8 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Kickout saucers.
-    for( const auto&[id, position, radius, holdSeconds, ejectVelocity, points, soundKey, lampTag, z, height] : table.saucers )
+    for( const auto& [id, position, radius, holdSeconds, ejectVelocity, points, soundKey, lampTag, z, height] :
+         table.saucers )
     {
         const ecs::Entity entity = registry.createEntity();
         registry.emplace<KickoutSaucer>( entity, KickoutSaucer{
@@ -333,7 +332,7 @@ TableWorldHandle buildWorldFromTable( const table::TableDefinition& table, ecs::
     }
 
     // Lamps.
-    for( const auto&[id, position, radius, color, groupTag, initialMode, z, height] : table.lamps )
+    for( const auto& [id, position, radius, color, groupTag, initialMode, z, height] : table.lamps )
     {
         const ecs::Entity entity = registry.createEntity();
         const float initialIntensity = initialMode == table::LampMode::Off ? 0.0F : 1.0F;

@@ -7,12 +7,11 @@
 extern "C"
 {
 
-// Exported to JavaScript: length of the vector (x, y).
-float pck_vec2_length(const float x, const float y )
-{
-    return pck::core::math::length( pck::core::math::Vec2{ .x = x, .y = y } );
-}
-
+    // Exported to JavaScript: length of the vector (x, y).
+    float pck_vec2_length( const float x, const float y )
+    {
+        return pck::core::math::length( pck::core::math::Vec2{ .x = x, .y = y } );
+    }
 }
 
 int main()

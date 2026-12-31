@@ -3,6 +3,7 @@
 import { createPinballAudio } from './pinball-audio.js';
 import { createPinballInput } from './pinball-input.js';
 import { createPinballRenderer } from './pinball-renderer.js';
+import { createPinballRenderer25D } from './pinball-renderer-25d.js';
 
 function createElement(tag, className, text = '') {
     const el = document.createElement(tag);
@@ -19,12 +20,17 @@ function formatScore(value) {
     return Number(value || 0).toLocaleString('en-US');
 }
 
+function clamp(value, min, max) {
+    return value < min ? min : value > max ? max : value;
+}
+
 export async function mountPinballPlayer(container, options = {}) {
     if (!container) {
         throw new Error('mountPinballPlayer requires a container element.');
     }
 
     const showTouchControls = options.showTouchControls !== false;
+    const showCameraControls = options.showCameraControls !== false;
     const onHudUpdate = typeof options.onHudUpdate === 'function' ? options.onHudUpdate : null;
     const onError = typeof options.onError === 'function' ? options.onError : null;
 
@@ -38,8 +44,8 @@ export async function mountPinballPlayer(container, options = {}) {
         ownsRuntime = true;
     }
 
-    // Build cabinet DOM inside container.
-    container.innerHTML = '';
+    // Build cabinet DOM inside container using safe DOM APIs.
+    container.replaceChildren();
     const root = createElement('div', 'pck-player-root');
 
     const hudBar = createElement('div', 'pck-hud-bar');
@@ -71,6 +77,62 @@ export async function mountPinballPlayer(container, options = {}) {
     const tiltBadge = createElement('span', 'pck-badge pck-badge-tilt pck-hidden', 'TILT');
     const statusBanner = createElement('span', 'pck-status-banner', 'PRESS START');
     badgesBar.append(phaseBadge, ballSaveBadge, tiltBadge, statusBanner);
+
+    let cameraBar = null;
+    let camCabinetBtn = null;
+    let camInspectBtn = null;
+    let camTopdownBtn = null;
+    let camFlat2dBtn = null;
+    let pitchSlider = null;
+    let pitchReadout = null;
+    let yawSlider = null;
+    let yawReadout = null;
+    let resetViewBtn = null;
+
+    if (showCameraControls) {
+        cameraBar = createElement('div', 'pck-camera-bar');
+
+        const presetsRow = createElement('div', 'pck-camera-presets');
+        camCabinetBtn = createElement('button', 'pck-cam-btn', '2.5D Cabinet');
+        camCabinetBtn.type = 'button';
+        camInspectBtn = createElement('button', 'pck-cam-btn', 'Z-Inspect');
+        camInspectBtn.type = 'button';
+        camTopdownBtn = createElement('button', 'pck-cam-btn', 'Top-Down');
+        camTopdownBtn.type = 'button';
+        camFlat2dBtn = createElement('button', 'pck-cam-btn', 'Flat 2D');
+        camFlat2dBtn.type = 'button';
+        presetsRow.append(camCabinetBtn, camInspectBtn, camTopdownBtn, camFlat2dBtn);
+
+        const slidersRow = createElement('div', 'pck-camera-sliders');
+
+        const pitchGroup = createElement('label', 'pck-slider-group');
+        pitchGroup.append(createElement('span', 'pck-slider-label', 'Tilt'));
+        pitchSlider = createElement('input', 'pck-slider');
+        pitchSlider.type = 'range';
+        pitchSlider.min = '0';
+        pitchSlider.max = '60';
+        pitchSlider.step = '1';
+        pitchSlider.value = '48';
+        pitchReadout = createElement('span', 'pck-slider-value', '48°');
+        pitchGroup.append(pitchSlider, pitchReadout);
+
+        const yawGroup = createElement('label', 'pck-slider-group');
+        yawGroup.append(createElement('span', 'pck-slider-label', 'Angle'));
+        yawSlider = createElement('input', 'pck-slider');
+        yawSlider.type = 'range';
+        yawSlider.min = '-35';
+        yawSlider.max = '35';
+        yawSlider.step = '1';
+        yawSlider.value = '0';
+        yawReadout = createElement('span', 'pck-slider-value', '0°');
+        yawGroup.append(yawSlider, yawReadout);
+
+        resetViewBtn = createElement('button', 'pck-cam-btn pck-cam-reset', 'Reset View');
+        resetViewBtn.type = 'button';
+
+        slidersRow.append(pitchGroup, yawGroup, resetViewBtn);
+        cameraBar.append(presetsRow, slidersRow);
+    }
 
     const stage = createElement('div', 'pck-stage');
     const canvas = createElement('canvas', 'pck-canvas');
@@ -116,13 +178,31 @@ export async function mountPinballPlayer(container, options = {}) {
         touchBar.append(leftFlipperBtn, nudgeLeftBtn, nudgeUpBtn, plungerBtn, nudgeRightBtn, rightFlipperBtn);
     }
 
-    root.append(hudBar, badgesBar, stage, controlsBar);
+    root.append(hudBar, badgesBar);
+    if (cameraBar) {
+        root.append(cameraBar);
+    }
+    root.append(stage, controlsBar);
     if (touchBar) {
         root.append(touchBar);
     }
     container.append(root);
 
-    const renderer = createPinballRenderer(canvas);
+    let rendererMode = options.rendererMode === '2d' ? '2d' : '25d';
+    let currentCameraMode =
+        options.cameraMode === 'inspect' || options.cameraMode === 'topdown' ? options.cameraMode : 'cabinet';
+    let currentTableDef = null;
+    let currentAssets = {};
+
+    function createActiveRenderer(mode) {
+        const instance = mode === '2d' ? createPinballRenderer(canvas) : createPinballRenderer25D(canvas);
+        if (mode === '25d' && typeof instance.setCameraMode === 'function') {
+            instance.setCameraMode(currentCameraMode);
+        }
+        return instance;
+    }
+
+    let renderer = createActiveRenderer(rendererMode);
     const audio = createPinballAudio();
     const input = createPinballInput(canvas);
 
@@ -133,6 +213,7 @@ export async function mountPinballPlayer(container, options = {}) {
     let lastSnapshot = null;
     let prevLeftFlipper = false;
     let prevRightFlipper = false;
+    let dragState = null;
     const listenerCleanups = [];
 
     function listen(target, type, handler, opts) {
@@ -154,6 +235,142 @@ export async function mountPinballPlayer(container, options = {}) {
     function clearError() {
         errorOverlay.textContent = '';
         errorOverlay.classList.add('pck-hidden');
+    }
+
+    function getCameraPose() {
+        if (rendererMode === '25d' && typeof renderer.getCameraPose === 'function') {
+            return renderer.getCameraPose();
+        }
+        const pfW = currentTableDef?.playfield?.width || 400;
+        const pfH = currentTableDef?.playfield?.height || 800;
+        return {
+            mode: 'topdown',
+            pitchDeg: 0,
+            yawDeg: 0,
+            distance: 920,
+            targetX: pfW * 0.5,
+            targetY: pfH * 0.5,
+            targetZ: 0,
+            fovDeg: 42,
+        };
+    }
+
+    function syncCameraUi() {
+        const inspectActive = rendererMode === '25d' && currentCameraMode === 'inspect';
+        canvas.classList.toggle('pck-canvas-inspect', inspectActive);
+        canvas.classList.toggle('pck-canvas-grabbing', inspectActive && Boolean(dragState));
+
+        if (!showCameraControls) {
+            return;
+        }
+        const activeMode = rendererMode === '2d' ? '2d' : currentCameraMode;
+        camCabinetBtn.classList.toggle('pck-cam-btn-active', activeMode === 'cabinet');
+        camInspectBtn.classList.toggle('pck-cam-btn-active', activeMode === 'inspect');
+        camTopdownBtn.classList.toggle('pck-cam-btn-active', activeMode === 'topdown');
+        camFlat2dBtn.classList.toggle('pck-cam-btn-active', activeMode === '2d');
+
+        const pose = getCameraPose();
+        const clampedPitch = Math.round(clamp(pose.pitchDeg ?? 0, 0, 60));
+        const clampedYaw = Math.round(clamp(pose.yawDeg ?? 0, -35, 35));
+        pitchSlider.value = String(clampedPitch);
+        pitchReadout.textContent = `${clampedPitch}°`;
+        yawSlider.value = String(clampedYaw);
+        yawReadout.textContent = `${clampedYaw}°`;
+    }
+
+    function renderImmediate() {
+        if (lastSnapshot && renderer) {
+            renderer.render(lastSnapshot, 0);
+        }
+    }
+
+    function setRendererMode(mode) {
+        const nextMode = mode === '2d' ? '2d' : '25d';
+        if (nextMode !== rendererMode) {
+            dragState = null;
+            renderer.destroy();
+            rendererMode = nextMode;
+            renderer = createActiveRenderer(rendererMode);
+            if (currentTableDef) {
+                renderer.setTable(currentTableDef, currentAssets);
+            }
+            renderer.resize();
+            renderImmediate();
+        }
+        syncCameraUi();
+    }
+
+    function getRendererMode() {
+        return rendererMode;
+    }
+
+    function setCameraMode(mode) {
+        const validMode = mode === 'inspect' || mode === 'topdown' ? mode : 'cabinet';
+        currentCameraMode = validMode;
+        dragState = null;
+        if (rendererMode !== '25d') {
+            setRendererMode('25d');
+            return;
+        }
+        if (typeof renderer.setCameraMode === 'function') {
+            renderer.setCameraMode(validMode);
+        }
+        syncCameraUi();
+        renderImmediate();
+    }
+
+    function getCameraMode() {
+        if (rendererMode === '25d' && typeof renderer.getCameraMode === 'function') {
+            return renderer.getCameraMode();
+        }
+        return currentCameraMode;
+    }
+
+    function setCameraPose(partialPose) {
+        if (!partialPose || typeof partialPose !== 'object') {
+            return;
+        }
+        if (rendererMode !== '25d') {
+            currentCameraMode = 'inspect';
+            setRendererMode('25d');
+        }
+        if (typeof renderer.setCameraPose === 'function') {
+            renderer.setCameraPose(partialPose);
+        }
+        syncCameraUi();
+        renderImmediate();
+    }
+
+    function resetCamera() {
+        dragState = null;
+        if (rendererMode === '25d' && typeof renderer.resetCamera === 'function') {
+            renderer.resetCamera();
+        }
+        syncCameraUi();
+        renderImmediate();
+    }
+
+    function screenToPlayfield(clientX, clientY, targetZ = 0) {
+        if (rendererMode === '25d' && typeof renderer.screenToPlayfield === 'function') {
+            return renderer.screenToPlayfield(clientX, clientY, targetZ);
+        }
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height || !currentTableDef?.playfield) {
+            return null;
+        }
+        const pfW = Math.max(1, currentTableDef.playfield.width);
+        const pfH = Math.max(1, currentTableDef.playfield.height);
+        const pad = 12;
+        const availW = Math.max(1, rect.width - pad * 2);
+        const availH = Math.max(1, rect.height - pad * 2);
+        const scale = Math.min(availW / pfW, availH / pfH);
+        const originX = (rect.width - pfW * scale) * 0.5;
+        const originY = (rect.height - pfH * scale) * 0.5;
+        return {
+            x: (clientX - rect.left - originX) / scale,
+            y: (clientY - rect.top - originY) / scale,
+            z: targetZ,
+        };
     }
 
     function updateHudDom(snapshot) {
@@ -221,6 +438,134 @@ export async function mountPinballPlayer(container, options = {}) {
         setMuted(!audio.isMuted());
     });
 
+    if (showCameraControls) {
+        listen(camCabinetBtn, 'click', () => setCameraMode('cabinet'));
+        listen(camInspectBtn, 'click', () => setCameraMode('inspect'));
+        listen(camTopdownBtn, 'click', () => setCameraMode('topdown'));
+        listen(camFlat2dBtn, 'click', () => setRendererMode('2d'));
+        listen(resetViewBtn, 'click', () => resetCamera());
+
+        listen(pitchSlider, 'input', () => {
+            const pitchDeg = Number(pitchSlider.value);
+            if (rendererMode !== '25d') {
+                currentCameraMode = 'inspect';
+                setRendererMode('25d');
+            }
+            setCameraPose({ pitchDeg });
+        });
+
+        listen(yawSlider, 'input', () => {
+            const yawDeg = Number(yawSlider.value);
+            if (rendererMode !== '25d') {
+                currentCameraMode = 'inspect';
+                setRendererMode('25d');
+            }
+            setCameraPose({ yawDeg });
+        });
+    }
+
+    // Z-Inspect interactive mouse/pointer orbit, pan, and wheel zoom (captures before PinballInput).
+    listen(
+        stage,
+        'pointerdown',
+        (event) => {
+            if (destroyed || event.target !== canvas) {
+                return;
+            }
+            if (rendererMode !== '25d' || currentCameraMode !== 'inspect') {
+                return;
+            }
+            event.stopPropagation();
+            event.preventDefault();
+            dragState = {
+                pointerId: event.pointerId,
+                button: event.button,
+                shiftKey: event.shiftKey,
+                lastX: event.clientX,
+                lastY: event.clientY,
+            };
+            try {
+                canvas.setPointerCapture(event.pointerId);
+            } catch (_err) {
+                // Ignore unsupported pointer capture errors.
+            }
+            syncCameraUi();
+        },
+        { capture: true }
+    );
+
+    if (typeof window !== 'undefined') {
+        listen(window, 'pointermove', (event) => {
+            if (destroyed || !dragState || event.pointerId !== dragState.pointerId) {
+                return;
+            }
+            const dx = event.clientX - dragState.lastX;
+            const dy = event.clientY - dragState.lastY;
+            dragState.lastX = event.clientX;
+            dragState.lastY = event.clientY;
+
+            const pose = getCameraPose();
+            const panRequested = dragState.button === 2 || (event.buttons & 2) !== 0 || dragState.shiftKey || event.shiftKey;
+            if (panRequested) {
+                const pfW = currentTableDef?.playfield?.width || 400;
+                const pfH = currentTableDef?.playfield?.height || 800;
+                const panScale = (pose.distance || 920) / Math.max(200, canvas.clientHeight || 600);
+                const yawRad = ((pose.yawDeg || 0) * Math.PI) / 180;
+                const worldDx = (dx * Math.cos(yawRad) + dy * Math.sin(yawRad)) * panScale;
+                const worldDy = (-dx * Math.sin(yawRad) + dy * Math.cos(yawRad)) * panScale;
+                setCameraPose({
+                    targetX: clamp((pose.targetX ?? pfW * 0.5) - worldDx, -160, pfW + 160),
+                    targetY: clamp((pose.targetY ?? pfH * 0.5) - worldDy, -160, pfH + 160),
+                });
+            } else {
+                setCameraPose({
+                    yawDeg: clamp((pose.yawDeg ?? 0) + dx * 0.28, -40, 40),
+                    pitchDeg: clamp((pose.pitchDeg ?? 0) + dy * 0.25, 0, 62),
+                });
+            }
+        });
+
+        const endCameraDrag = (event) => {
+            if (!dragState || event.pointerId !== dragState.pointerId) {
+                return;
+            }
+            dragState = null;
+            try {
+                if (canvas.hasPointerCapture && canvas.hasPointerCapture(event.pointerId)) {
+                    canvas.releasePointerCapture(event.pointerId);
+                }
+            } catch (_err) {
+                // Ignore unsupported pointer capture errors.
+            }
+            syncCameraUi();
+        };
+
+        listen(window, 'pointerup', endCameraDrag);
+        listen(window, 'pointercancel', endCameraDrag);
+    }
+
+    listen(canvas, 'contextmenu', (event) => {
+        if (rendererMode === '25d' && currentCameraMode === 'inspect') {
+            event.preventDefault();
+        }
+    });
+
+    listen(
+        canvas,
+        'wheel',
+        (event) => {
+            if (destroyed || rendererMode !== '25d' || currentCameraMode !== 'inspect') {
+                return;
+            }
+            event.preventDefault();
+            const pose = getCameraPose();
+            setCameraPose({
+                distance: clamp((pose.distance || 920) + event.deltaY * 0.75, 420, 1800),
+            });
+        },
+        { passive: false }
+    );
+
     if (showTouchControls) {
         bindHoldButton(
             leftFlipperBtn,
@@ -256,9 +601,7 @@ export async function mountPinballPlayer(container, options = {}) {
         resizeObserver = new ResizeObserver(() => {
             if (!destroyed) {
                 renderer.resize();
-                if (lastSnapshot) {
-                    renderer.render(lastSnapshot, 0);
-                }
+                renderImmediate();
             }
         });
         resizeObserver.observe(stage);
@@ -291,11 +634,14 @@ export async function mountPinballPlayer(container, options = {}) {
         }
 
         clearError();
-        renderer.setTable(tableObj, assets);
-        audio.setAudioAssets(assets?.audio || {});
+        currentTableDef = tableObj;
+        currentAssets = assets || {};
+        renderer.setTable(currentTableDef, currentAssets);
+        audio.setAudioAssets(currentAssets?.audio || {});
         prevLeftFlipper = false;
         prevRightFlipper = false;
         lastSnapshot = runtime.getRenderSnapshot();
+        syncCameraUi();
         renderer.render(lastSnapshot, 0);
         updateHudDom(lastSnapshot);
         return { ok: true };
@@ -388,6 +734,8 @@ export async function mountPinballPlayer(container, options = {}) {
         rafId = window.requestAnimationFrame(tick);
     }
 
+    syncCameraUi();
+
     if (options.tableJson) {
         const res = loadTable(options.tableJson, options.assets || {});
         if (res.ok && options.autoStart) {
@@ -402,6 +750,7 @@ export async function mountPinballPlayer(container, options = {}) {
             return;
         }
         destroyed = true;
+        dragState = null;
         if (rafId) {
             window.cancelAnimationFrame(rafId);
             rafId = 0;
@@ -420,7 +769,7 @@ export async function mountPinballPlayer(container, options = {}) {
         if (ownsRuntime && runtime && typeof runtime.destroy === 'function') {
             runtime.destroy();
         }
-        container.innerHTML = '';
+        container.replaceChildren();
     }
 
     return {
@@ -431,6 +780,14 @@ export async function mountPinballPlayer(container, options = {}) {
         resume,
         setMuted,
         getSnapshot,
+        setCameraMode,
+        getCameraMode,
+        setCameraPose,
+        getCameraPose,
+        resetCamera,
+        setRendererMode,
+        getRendererMode,
+        screenToPlayfield,
         destroy,
     };
 }

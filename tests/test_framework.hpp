@@ -8,9 +8,11 @@
 #include <format>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <source_location>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace pck::test
@@ -49,10 +51,25 @@ inline void reportFailure( std::string_view message, const std::source_location&
     std::cerr << std::format( "{}:{}: FAILED: {}\n", loc.file_name(), loc.line(), message );
 }
 
-template <typename T>
-std::string describe( const T& value )
+template <typename T> [[nodiscard]] decltype( auto ) decaySafe( const T& value ) noexcept
 {
-    if constexpr( std::formattable<T, char> )
+    if constexpr( std::is_array_v<T> && std::same_as<std::remove_extent_t<T>, char> )
+    {
+        return std::string_view{ std::data( value ) };
+    }
+    else
+    {
+        return value;
+    }
+}
+
+template <typename T> std::string describe( const T& value )
+{
+    if constexpr( std::is_array_v<T> && std::same_as<std::remove_extent_t<T>, char> )
+    {
+        return std::string{ std::string_view{ std::data( value ) } };
+    }
+    else if constexpr( std::formattable<T, char> )
     {
         return std::format( "{}", value );
     }
@@ -64,13 +81,13 @@ std::string describe( const T& value )
 
 struct Registrar
 {
-    Registrar(const std::string_view name, std::function<void()> body )
+    Registrar( const std::string_view name, std::function<void()> body )
     {
         registry().push_back( TestCase{ .name = name, .body = std::move( body ) } );
     }
 };
 
-inline bool check(const bool ok, const std::string_view expr, const std::source_location& loc )
+inline bool check( const bool ok, const std::string_view expr, const std::source_location& loc )
 {
     if( !ok )
     {
@@ -82,7 +99,7 @@ inline bool check(const bool ok, const std::string_view expr, const std::source_
 template <typename A, typename B>
 bool checkEq( const A& a, const B& b, std::string_view expr, const std::source_location& loc )
 {
-    const bool ok = a == b;
+    const bool ok = decaySafe( a ) == decaySafe( b );
     if( !ok )
     {
         reportFailure( std::format( "{} (lhs={}, rhs={})", expr, describe( a ), describe( b ) ), loc );
@@ -113,7 +130,7 @@ inline int runAll()
         {
             test.body();
         }
-        catch( const RequireFailure& )
+        catch( const RequireFailure& ) // NOLINT(bugprone-empty-catch) -- failure already reported by PCK_REQUIRE
         {
             // Failure already reported.
         }
@@ -136,28 +153,28 @@ inline int runAll()
 #define PCK_TEST_CONCAT_IMPL( a, b ) a##b
 #define PCK_TEST_CONCAT( a, b ) PCK_TEST_CONCAT_IMPL( a, b )
 
-#define PCK_TEST_CASE( name )                                                                  \
-    static void PCK_TEST_CONCAT( pckTestFn_, __LINE__ )();                                     \
-    static const ::pck::test::detail::Registrar PCK_TEST_CONCAT( pckTestReg_, __LINE__ ){      \
-        name, &PCK_TEST_CONCAT( pckTestFn_, __LINE__ ) };                                      \
+#define PCK_TEST_CASE( name )                                                                                          \
+    static void PCK_TEST_CONCAT( pckTestFn_, __LINE__ )();                                                             \
+    static const ::pck::test::detail::Registrar PCK_TEST_CONCAT( pckTestReg_, __LINE__ ){                              \
+        name, &PCK_TEST_CONCAT( pckTestFn_, __LINE__ ) };                                                              \
     static void PCK_TEST_CONCAT( pckTestFn_, __LINE__ )()
 
-#define PCK_CHECK( expr ) \
+#define PCK_CHECK( expr )                                                                                              \
     static_cast<void>( ::pck::test::detail::check( static_cast<bool>( expr ), #expr, std::source_location::current() ) )
 
-#define PCK_REQUIRE( expr )                                                                              \
-    do                                                                                                   \
-    {                                                                                                    \
-        if( !::pck::test::detail::check( static_cast<bool>( expr ), #expr, std::source_location::current() ) ) \
-        {                                                                                                \
-            throw ::pck::test::RequireFailure{};                                                         \
-        }                                                                                                \
+#define PCK_REQUIRE( expr )                                                                                            \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if( !::pck::test::detail::check( static_cast<bool>( expr ), #expr, std::source_location::current() ) )         \
+        {                                                                                                              \
+            throw ::pck::test::RequireFailure{};                                                                       \
+        }                                                                                                              \
     } while( false )
 
-#define PCK_CHECK_EQ( a, b ) \
+#define PCK_CHECK_EQ( a, b )                                                                                           \
     static_cast<void>( ::pck::test::detail::checkEq( ( a ), ( b ), #a " == " #b, std::source_location::current() ) )
 
-#define PCK_CHECK_NEAR( a, b, eps )                                                                       \
-    static_cast<void>( ::pck::test::detail::checkNear( static_cast<double>( a ), static_cast<double>( b ), \
-                                                       static_cast<double>( eps ), #a " ~= " #b,          \
+#define PCK_CHECK_NEAR( a, b, eps )                                                                                    \
+    static_cast<void>( ::pck::test::detail::checkNear( static_cast<double>( a ), static_cast<double>( b ),             \
+                                                       static_cast<double>( eps ), #a " ~= " #b,                       \
                                                        std::source_location::current() ) )

@@ -30,30 +30,28 @@ using EntityRef = std::variant<Entity, PendingEntity>;
 /// Commands targeting entities that are dead at flush time are skipped.
 class CommandBuffer
 {
-public:
+  public:
     [[nodiscard]] PendingEntity createEntity();
 
     void destroyEntity( EntityRef target );
 
-    template <typename T>
-    void emplaceComponent( EntityRef target, T component )
+    template <typename T> void emplaceComponent( EntityRef target, T component )
     {
         commands_.emplace_back(
-            [target, value = std::move( component )]( Registry& registry, const std::span<const Entity> created ) mutable
+            [target, value = std::move( component )]( Registry& registry,
+                                                      const std::span<const Entity> created ) mutable
             {
-                if(const Entity entity = resolve( target, created ); registry.isAlive( entity ) )
+                if( const Entity entity = resolve( target, created ); registry.isAlive( entity ) )
                 {
                     registry.emplace<T>( entity, std::move( value ) );
                 }
             } );
     }
 
-    template <typename T>
-    void removeComponent( EntityRef target )
+    template <typename T> void removeComponent( EntityRef target )
     {
-        commands_.emplace_back(
-            [target]( Registry& registry, const std::span<const Entity> created )
-            { registry.remove<T>( resolve( target, created ) ); } );
+        commands_.emplace_back( [target]( Registry& registry, const std::span<const Entity> created )
+                                { registry.remove<T>( resolve( target, created ) ); } );
     }
 
     /// Applies all commands in order, clears the buffer, and returns the created entities by slot.
@@ -62,7 +60,7 @@ public:
     [[nodiscard]] bool empty() const noexcept { return commands_.empty(); }
     [[nodiscard]] std::size_t size() const noexcept { return commands_.size(); }
 
-private:
+  private:
     using Command = std::function<void( Registry&, std::span<const Entity> )>;
 
     [[nodiscard]] static Entity resolve( EntityRef target, std::span<const Entity> created ) noexcept;

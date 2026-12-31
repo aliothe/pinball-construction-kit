@@ -45,12 +45,14 @@ void triggerLampFlash( ecs::Registry& registry, const std::string& lampTag, cons
     {
         return;
     }
-    registry.each<Lamp>( [&]( ecs::Entity, Lamp& lamp ) {
-        if( lamp.groupTag == lampTag )
+    registry.each<Lamp>(
+        [&]( ecs::Entity, Lamp& lamp )
         {
-            lamp.flashTimer = std::max( lamp.flashTimer, duration );
-        }
-    } );
+            if( lamp.groupTag == lampTag )
+            {
+                lamp.flashTimer = std::max( lamp.flashTimer, duration );
+            }
+        } );
 }
 
 [[nodiscard]] math::Vec2 slingshotOutwardNormal( const Slingshot& sling, const std::uint32_t edgeIndex ) noexcept
@@ -75,65 +77,71 @@ void decayTimers( ecs::Registry& registry, const float dt )
         return;
     }
 
-    registry.each<PopBumper>( [&]( ecs::Entity, PopBumper& bumper ) {
-        bumper.flashTimer = std::max( 0.0F, bumper.flashTimer - dt );
-        bumper.cooldownTimer = std::max( 0.0F, bumper.cooldownTimer - dt );
-    } );
-
-    registry.each<Slingshot>( [&]( ecs::Entity, Slingshot& sling ) {
-        sling.flashTimer = std::max( 0.0F, sling.flashTimer - dt );
-        sling.cooldownTimer = std::max( 0.0F, sling.cooldownTimer - dt );
-    } );
-
-    registry.each<Target>( [&]( ecs::Entity, Target& target ) {
-        target.flashTimer = std::max( 0.0F, target.flashTimer - dt );
-        target.cooldownTimer = std::max( 0.0F, target.cooldownTimer - dt );
-    } );
-
-    registry.each<RolloverSwitch>( [&]( ecs::Entity, RolloverSwitch& rollover ) {
-        rollover.flashTimer = std::max( 0.0F, rollover.flashTimer - dt );
-    } );
-
-    registry.each<KickoutSaucer>( [&]( ecs::Entity, KickoutSaucer& saucer ) {
-        saucer.cooldownTimer = std::max( 0.0F, saucer.cooldownTimer - dt );
-        saucer.flashTimer = std::max( 0.0F, saucer.flashTimer - dt );
-    } );
-
-    registry.each<Lamp>( [&]( ecs::Entity, Lamp& lamp ) {
-        lamp.flashTimer = std::max( 0.0F, lamp.flashTimer - dt );
-    } );
-
-    registry.each<RampSensor>( [&]( ecs::Entity, RampSensor& sensor ) {
-        sensor.flashTimer = std::max( 0.0F, sensor.flashTimer - dt );
-    } );
-
-    registry.each<DropTargetBank>( [&]( ecs::Entity, DropTargetBank& bank ) {
-        if( !bank.pendingReset )
+    registry.each<PopBumper>(
+        [&]( ecs::Entity, PopBumper& bumper )
         {
-            return;
-        }
-        bank.resetTimer -= dt;
-        if( bank.resetTimer <= 0.0F )
+            bumper.flashTimer = std::max( 0.0F, bumper.flashTimer - dt );
+            bumper.cooldownTimer = std::max( 0.0F, bumper.cooldownTimer - dt );
+        } );
+
+    registry.each<Slingshot>(
+        [&]( ecs::Entity, Slingshot& sling )
         {
-            bank.resetTimer = 0.0F;
-            bank.pendingReset = false;
-            for( const ecs::Entity targetEntity : bank.targets )
+            sling.flashTimer = std::max( 0.0F, sling.flashTimer - dt );
+            sling.cooldownTimer = std::max( 0.0F, sling.cooldownTimer - dt );
+        } );
+
+    registry.each<Target>(
+        [&]( ecs::Entity, Target& target )
+        {
+            target.flashTimer = std::max( 0.0F, target.flashTimer - dt );
+            target.cooldownTimer = std::max( 0.0F, target.cooldownTimer - dt );
+        } );
+
+    registry.each<RolloverSwitch>( [&]( ecs::Entity, RolloverSwitch& rollover )
+                                   { rollover.flashTimer = std::max( 0.0F, rollover.flashTimer - dt ); } );
+
+    registry.each<KickoutSaucer>(
+        [&]( ecs::Entity, KickoutSaucer& saucer )
+        {
+            saucer.cooldownTimer = std::max( 0.0F, saucer.cooldownTimer - dt );
+            saucer.flashTimer = std::max( 0.0F, saucer.flashTimer - dt );
+        } );
+
+    registry.each<Lamp>( [&]( ecs::Entity, Lamp& lamp ) { lamp.flashTimer = std::max( 0.0F, lamp.flashTimer - dt ); } );
+
+    registry.each<RampSensor>( [&]( ecs::Entity, RampSensor& sensor )
+                               { sensor.flashTimer = std::max( 0.0F, sensor.flashTimer - dt ); } );
+
+    registry.each<DropTargetBank>(
+        [&]( ecs::Entity, DropTargetBank& bank )
+        {
+            if( !bank.pendingReset )
             {
-                if( auto* target = registry.tryGet<Target>( targetEntity ) )
+                return;
+            }
+            bank.resetTimer -= dt;
+            if( bank.resetTimer <= 0.0F )
+            {
+                bank.resetTimer = 0.0F;
+                bank.pendingReset = false;
+                for( const ecs::Entity targetEntity : bank.targets )
                 {
-                    target->dropped = false;
-                    target->cooldownTimer = 0.0F;
-                }
-                if( auto* seg = registry.tryGet<physics::SegmentCollider>( targetEntity ) )
-                {
-                    seg->enabled = true;
+                    if( auto* target = registry.tryGet<Target>( targetEntity ) )
+                    {
+                        target->dropped = false;
+                        target->cooldownTimer = 0.0F;
+                    }
+                    if( auto* seg = registry.tryGet<physics::SegmentCollider>( targetEntity ) )
+                    {
+                        seg->enabled = true;
+                    }
                 }
             }
-        }
-    } );
+        } );
 }
 
-void processContacts(const ecs::StepContext& ctx, const std::span<const physics::ContactRecord> contacts )
+void processContacts( const ecs::StepContext& ctx, const std::span<const physics::ContactRecord> contacts )
 {
     for( const auto& contact : contacts )
     {
@@ -157,7 +165,7 @@ void processContacts(const ecs::StepContext& ctx, const std::span<const physics:
                 if( math::lengthSquared( radial ) <= 1.0e-8F )
                 {
                     radial = math::lengthSquared( contact.normal ) > 1.0e-8F ? math::normalized( contact.normal )
-                                                                            : math::Vec2{ .x = 0.0F, .y = -1.0F };
+                                                                             : math::Vec2{ .x = 0.0F, .y = -1.0F };
                 }
                 ballVel->linear += radial * bumper->kickImpulse;
                 bumper->cooldownTimer = kDefaultBumperCooldown;
@@ -178,13 +186,15 @@ void processContacts(const ecs::StepContext& ctx, const std::span<const physics:
             {
                 if( edge->isActiveEdge && sling->cooldownTimer <= 0.0F )
                 {
-                    if(const math::Vec2 outward = slingshotOutwardNormal( *sling, edge->edgeIndex ); math::dot( contact.normal, outward ) > 0.25F )
+                    if( const math::Vec2 outward = slingshotOutwardNormal( *sling, edge->edgeIndex );
+                        math::dot( contact.normal, outward ) > 0.25F )
                     {
                         ballVel->linear += outward * sling->kickImpulse;
                         sling->cooldownTimer = kDefaultSlingshotCooldown;
                         sling->flashTimer = kDefaultFlashDuration;
                         triggerLampFlash( ctx.registry, sling->lampTag, kDefaultFlashDuration );
-                        ctx.events.push( ecs::SlingshotHitEvent{ .ball = contact.ball, .slingshot = edge->slingshotEntity } );
+                        ctx.events.push(
+                            ecs::SlingshotHitEvent{ .ball = contact.ball, .slingshot = edge->slingshotEntity } );
                         if( !sling->soundKey.empty() )
                         {
                             ctx.events.push( ecs::AudioCueEvent{ .soundKey = sling->soundKey, .volume = 1.0F } );
@@ -210,7 +220,8 @@ void processContacts(const ecs::StepContext& ctx, const std::span<const physics:
                     }
                 }
                 triggerLampFlash( ctx.registry, target->lampTag, kDefaultFlashDuration );
-                ctx.events.push( ecs::TargetHitEvent{ .ball = contact.ball, .target = contact.collider, .dropped = target->dropped } );
+                ctx.events.push( ecs::TargetHitEvent{
+                    .ball = contact.ball, .target = contact.collider, .dropped = target->dropped } );
                 if( !target->soundKey.empty() )
                 {
                     ctx.events.push( ecs::AudioCueEvent{ .soundKey = target->soundKey, .volume = 1.0F } );
@@ -218,268 +229,290 @@ void processContacts(const ecs::StepContext& ctx, const std::span<const physics:
 
                 if( target->dropped && !target->bankId.empty() )
                 {
-                    ctx.registry.each<DropTargetBank>( [&]( ecs::Entity, DropTargetBank& bank ) {
-                        if( bank.bankId != target->bankId || bank.pendingReset || bank.targets.empty() )
+                    ctx.registry.each<DropTargetBank>(
+                        [&]( ecs::Entity, DropTargetBank& bank )
                         {
-                            return;
-                        }
-                        const bool allDropped = std::ranges::all_of(bank.targets
-                                                                    , [&](const ecs::Entity targetEnt ) {
-                                                                        const auto* bankTarget = ctx.registry.tryGet<Target>( targetEnt );
-                                                                        return bankTarget != nullptr && bankTarget->dropped;
-                                                                    } );
-                        if( allDropped )
-                        {
-                            bank.pendingReset = true;
-                            bank.resetTimer = bank.resetDelaySeconds;
-                            ++bank.completions;
-                        }
-                    } );
+                            if( bank.bankId != target->bankId || bank.pendingReset || bank.targets.empty() )
+                            {
+                                return;
+                            }
+                            const bool allDropped =
+                                std::ranges::all_of( bank.targets,
+                                                     [&]( const ecs::Entity targetEnt )
+                                                     {
+                                                         const auto* bankTarget =
+                                                             ctx.registry.tryGet<Target>( targetEnt );
+                                                         return bankTarget != nullptr && bankTarget->dropped;
+                                                     } );
+                            if( allDropped )
+                            {
+                                bank.pendingReset = true;
+                                bank.resetTimer = bank.resetDelaySeconds;
+                                ++bank.completions;
+                            }
+                        } );
                 }
             }
         }
     }
 }
 
-void processRollovers(const ecs::StepContext& ctx )
+void processRollovers( const ecs::StepContext& ctx )
 {
-    ctx.registry.each<RolloverSwitch>( [&](const ecs::Entity rolloverEntity, RolloverSwitch& rollover ) {
-        ecs::Entity triggeringBall = ecs::kNullEntity;
-        ctx.registry.each<physics::Transform2D, physics::Ball>(
-            [&](const ecs::Entity ballEntity, const physics::Transform2D& tf, const physics::Ball& ball ) {
-                if( !ball.active || ball.captured || !triggeringBall.isNull() )
-                {
-                    return;
-                }
-                if( !physics::spansOverlapZ( ball.z, ball.radius, rollover.z, rollover.z + rollover.height ) )
-                {
-                    return;
-                }
-                if(const float triggerR = rollover.radius + ball.radius; math::distanceSquared( tf.position, rollover.position ) <= triggerR * triggerR )
-                {
-                    triggeringBall = ballEntity;
-                }
-            } );
-
-        const bool nowOccupied = !triggeringBall.isNull();
-        if( nowOccupied && !rollover.occupied )
+    ctx.registry.each<RolloverSwitch>(
+        [&]( const ecs::Entity rolloverEntity, RolloverSwitch& rollover )
         {
-            rollover.flashTimer = kDefaultFlashDuration;
-            triggerLampFlash( ctx.registry, rollover.lampTag, kDefaultFlashDuration );
-            ctx.events.push( ecs::RolloverEvent{ .ball = triggeringBall, .rollover = rolloverEntity } );
-            if( !rollover.soundKey.empty() )
-            {
-                ctx.events.push( ecs::AudioCueEvent{ .soundKey = rollover.soundKey, .volume = 1.0F } );
-            }
-        }
-        rollover.occupied = nowOccupied;
-    } );
-}
-
-void processSpinners(const ecs::StepContext& ctx )
-{
-    ctx.registry.each<Spinner>( [&](const ecs::Entity spinnerEntity, Spinner& spinner ) {
-        const math::Vec2 barDir{ .x = std::cos( spinner.angleRad ), .y = std::sin( spinner.angleRad ) };
-        const math::Vec2 barNormal = math::perpendicular( barDir );
-        const float halfWidth = 0.5F * spinner.width;
-
-        if( ctx.dt > 0.0F )
-        {
-            ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-                [&]( ecs::Entity, const physics::Transform2D& tf, const physics::Velocity2D& vel,
-                     const physics::Ball& ball ) {
-                    if( !ball.active || ball.captured ||
-                        !physics::spansOverlapZ( ball.z, ball.radius, spinner.z, spinner.z + spinner.height ) )
+            ecs::Entity triggeringBall = ecs::kNullEntity;
+            ctx.registry.each<physics::Transform2D, physics::Ball>(
+                [&]( const ecs::Entity ballEntity, const physics::Transform2D& tf, const physics::Ball& ball )
+                {
+                    if( !ball.active || ball.captured || !triggeringBall.isNull() )
                     {
                         return;
                     }
-                    const math::Vec2 prevPos = tf.position - vel.linear * ctx.dt;
-                    const float dPrev = math::dot( prevPos - spinner.center, barNormal );
-                    const float dCurr = math::dot( tf.position - spinner.center, barNormal );
-                    const bool crossed =
-                        ( dPrev < 0.0F && dCurr >= 0.0F ) || ( dPrev > 0.0F && dCurr <= 0.0F );
-                    if( !crossed )
+                    if( !physics::spansOverlapZ( ball.z, ball.radius, rollover.z, rollover.z + rollover.height ) )
                     {
                         return;
                     }
-                    if(const float lateral = std::abs( math::dot( tf.position - spinner.center, barDir ) ); lateral <= halfWidth + ball.radius )
+                    if( const float triggerR = rollover.radius + ball.radius;
+                        math::distanceSquared( tf.position, rollover.position ) <= triggerR * triggerR )
                     {
-                        if(const float normalSpeed = std::abs( math::dot( vel.linear, barNormal ) ); normalSpeed > 10.0F )
-                        {
-                            spinner.spinVelocity = std::max( spinner.spinVelocity, normalSpeed * 0.12F );
-                        }
+                        triggeringBall = ballEntity;
                     }
                 } );
 
-            spinner.spinAngleRad += spinner.spinVelocity * ctx.dt;
-            spinner.spinAccumulator += std::abs( spinner.spinVelocity ) * ctx.dt;
-
-            std::uint32_t halfTurns = 0U;
-            while( spinner.spinAccumulator >= math::kPi )
+            const bool nowOccupied = !triggeringBall.isNull();
+            if( nowOccupied && !rollover.occupied )
             {
-                spinner.spinAccumulator -= math::kPi;
-                ++halfTurns;
-            }
-            if( halfTurns > 0U )
-            {
-                ctx.events.push( ecs::SpinnerEvent{ .spinner = spinnerEntity, .spins = halfTurns } );
-                if( !spinner.soundKey.empty() )
+                rollover.flashTimer = kDefaultFlashDuration;
+                triggerLampFlash( ctx.registry, rollover.lampTag, kDefaultFlashDuration );
+                ctx.events.push( ecs::RolloverEvent{ .ball = triggeringBall, .rollover = rolloverEntity } );
+                if( !rollover.soundKey.empty() )
                 {
-                    ctx.events.push( ecs::AudioCueEvent{ .soundKey = spinner.soundKey, .volume = 1.0F } );
+                    ctx.events.push( ecs::AudioCueEvent{ .soundKey = rollover.soundKey, .volume = 1.0F } );
                 }
             }
-
-            spinner.spinVelocity *= std::max( 0.0F, 1.0F - kSpinnerDampingPerSec * ctx.dt );
-            if( std::abs( spinner.spinVelocity ) < kMinSpinnerVelocity )
-            {
-                spinner.spinVelocity = 0.0F;
-            }
-        }
-    } );
+            rollover.occupied = nowOccupied;
+        } );
 }
 
-void processSaucers(const ecs::StepContext& ctx )
+void processSpinners( const ecs::StepContext& ctx )
 {
-    ctx.registry.each<KickoutSaucer>( [&](const ecs::Entity saucerEntity, KickoutSaucer& saucer ) {
-        if( !saucer.capturedBall.isNull() )
+    ctx.registry.each<Spinner>(
+        [&]( const ecs::Entity spinnerEntity, Spinner& spinner )
         {
-            if( !ctx.registry.isAlive( saucer.capturedBall ) )
-            {
-                saucer.capturedBall = ecs::kNullEntity;
-                saucer.holdTimer = 0.0F;
-                return;
-            }
-            auto* ball = ctx.registry.tryGet<physics::Ball>( saucer.capturedBall );
-            auto* tf = ctx.registry.tryGet<physics::Transform2D>( saucer.capturedBall );
-            auto* vel = ctx.registry.tryGet<physics::Velocity2D>( saucer.capturedBall );
-            if( ball == nullptr || tf == nullptr || vel == nullptr || !ball->active )
-            {
-                saucer.capturedBall = ecs::kNullEntity;
-                saucer.holdTimer = 0.0F;
-                return;
-            }
+            const math::Vec2 barDir{ .x = std::cos( spinner.angleRad ), .y = std::sin( spinner.angleRad ) };
+            const math::Vec2 barNormal = math::perpendicular( barDir );
+            const float halfWidth = 0.5F * spinner.width;
 
-            tf->position = saucer.position;
-            vel->linear = {};
-            ball->z = saucer.z;
-            ball->vz = 0.0F;
-            ball->captured = true;
-            saucer.holdTimer -= ctx.dt;
-
-            if( saucer.holdTimer <= 0.0F )
+            if( ctx.dt > 0.0F )
             {
-                const ecs::Entity ejectedBall = saucer.capturedBall;
-                saucer.capturedBall = ecs::kNullEntity;
-                saucer.holdTimer = 0.0F;
-                saucer.cooldownTimer = kDefaultSaucerCooldown;
-                saucer.flashTimer = kDefaultFlashDuration;
-                ball->captured = false;
-                vel->linear = saucer.ejectVelocity;
-                triggerLampFlash( ctx.registry, saucer.lampTag, kDefaultFlashDuration );
-                ctx.events.push( ecs::SaucerEvent{ .ball = ejectedBall, .saucer = saucerEntity, .ejected = true } );
-                if( !saucer.soundKey.empty() )
+                ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
+                    [&]( ecs::Entity, const physics::Transform2D& tf, const physics::Velocity2D& vel,
+                         const physics::Ball& ball )
+                    {
+                        if( !ball.active || ball.captured ||
+                            !physics::spansOverlapZ( ball.z, ball.radius, spinner.z, spinner.z + spinner.height ) )
+                        {
+                            return;
+                        }
+                        const math::Vec2 prevPos = tf.position - vel.linear * ctx.dt;
+                        const float dPrev = math::dot( prevPos - spinner.center, barNormal );
+                        const float dCurr = math::dot( tf.position - spinner.center, barNormal );
+                        const bool crossed = ( dPrev < 0.0F && dCurr >= 0.0F ) || ( dPrev > 0.0F && dCurr <= 0.0F );
+                        if( !crossed )
+                        {
+                            return;
+                        }
+                        if( const float lateral = std::abs( math::dot( tf.position - spinner.center, barDir ) );
+                            lateral <= halfWidth + ball.radius )
+                        {
+                            if( const float normalSpeed = std::abs( math::dot( vel.linear, barNormal ) );
+                                normalSpeed > 10.0F )
+                            {
+                                spinner.spinVelocity = std::max( spinner.spinVelocity, normalSpeed * 0.12F );
+                            }
+                        }
+                    } );
+
+                spinner.spinAngleRad += spinner.spinVelocity * ctx.dt;
+                spinner.spinAccumulator += std::abs( spinner.spinVelocity ) * ctx.dt;
+
+                std::uint32_t halfTurns = 0U;
+                while( spinner.spinAccumulator >= math::kPi )
                 {
-                    ctx.events.push( ecs::AudioCueEvent{ .soundKey = saucer.soundKey, .volume = 1.0F } );
+                    spinner.spinAccumulator -= math::kPi;
+                    ++halfTurns;
+                }
+                if( halfTurns > 0U )
+                {
+                    ctx.events.push( ecs::SpinnerEvent{ .spinner = spinnerEntity, .spins = halfTurns } );
+                    if( !spinner.soundKey.empty() )
+                    {
+                        ctx.events.push( ecs::AudioCueEvent{ .soundKey = spinner.soundKey, .volume = 1.0F } );
+                    }
+                }
+
+                spinner.spinVelocity *= std::max( 0.0F, 1.0F - kSpinnerDampingPerSec * ctx.dt );
+                if( std::abs( spinner.spinVelocity ) < kMinSpinnerVelocity )
+                {
+                    spinner.spinVelocity = 0.0F;
                 }
             }
-            return;
-        }
+        } );
+}
 
-        if( saucer.cooldownTimer > 0.0F )
+void processSaucers( const ecs::StepContext& ctx )
+{
+    ctx.registry.each<KickoutSaucer>(
+        [&]( const ecs::Entity saucerEntity, KickoutSaucer& saucer )
         {
-            return;
-        }
-
-        const float captureRSq = saucer.radius * saucer.radius;
-        ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-            [&](const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel, physics::Ball& ball ) {
-                if( !saucer.capturedBall.isNull() || !ball.active || ball.captured ||
-                    !physics::spansOverlapZ( ball.z, ball.radius, saucer.z, saucer.z + saucer.height ) )
+            if( !saucer.capturedBall.isNull() )
+            {
+                if( !ctx.registry.isAlive( saucer.capturedBall ) )
                 {
+                    saucer.capturedBall = ecs::kNullEntity;
+                    saucer.holdTimer = 0.0F;
                     return;
                 }
-                if( math::distanceSquared( tf.position, saucer.position ) <= captureRSq )
+                auto* ball = ctx.registry.tryGet<physics::Ball>( saucer.capturedBall );
+                auto* tf = ctx.registry.tryGet<physics::Transform2D>( saucer.capturedBall );
+                auto* vel = ctx.registry.tryGet<physics::Velocity2D>( saucer.capturedBall );
+                if( ball == nullptr || tf == nullptr || vel == nullptr || !ball->active )
                 {
-                    saucer.capturedBall = ballEntity;
-                    saucer.holdTimer = saucer.holdSeconds;
+                    saucer.capturedBall = ecs::kNullEntity;
+                    saucer.holdTimer = 0.0F;
+                    return;
+                }
+
+                tf->position = saucer.position;
+                vel->linear = {};
+                ball->z = saucer.z;
+                ball->vz = 0.0F;
+                ball->captured = true;
+                saucer.holdTimer -= ctx.dt;
+
+                if( saucer.holdTimer <= 0.0F )
+                {
+                    const ecs::Entity ejectedBall = saucer.capturedBall;
+                    saucer.capturedBall = ecs::kNullEntity;
+                    saucer.holdTimer = 0.0F;
+                    saucer.cooldownTimer = kDefaultSaucerCooldown;
                     saucer.flashTimer = kDefaultFlashDuration;
-                    ball.captured = true;
-                    tf.position = saucer.position;
-                    vel.linear = {};
-                    ball.z = saucer.z;
-                    ball.vz = 0.0F;
+                    ball->captured = false;
+                    vel->linear = saucer.ejectVelocity;
                     triggerLampFlash( ctx.registry, saucer.lampTag, kDefaultFlashDuration );
-                    ctx.events.push( ecs::SaucerEvent{ .ball = ballEntity, .saucer = saucerEntity, .ejected = false } );
+                    ctx.events.push( ecs::SaucerEvent{ .ball = ejectedBall, .saucer = saucerEntity, .ejected = true } );
+                    if( !saucer.soundKey.empty() )
+                    {
+                        ctx.events.push( ecs::AudioCueEvent{ .soundKey = saucer.soundKey, .volume = 1.0F } );
+                    }
                 }
-            } );
-    } );
-}
-
-void processDrains(const ecs::StepContext& ctx )
-{
-    ctx.registry.each<DrainZone>( [&]( ecs::Entity, const DrainZone& drain ) {
-        ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-            [&]( ecs::Entity ballEntity, const physics::Transform2D& tf, physics::Velocity2D& vel,
-                 physics::Ball& ball ) {
-                if( !ball.active || ball.captured ||
-                    !physics::spansOverlapZ( ball.z, ball.radius, drain.z, drain.z + drain.height ) )
-                {
-                    return;
-                }
-                const bool pastDrainFloor = tf.position.y > drain.rect.max.y && tf.position.x >= drain.rect.min.x &&
-                                            tf.position.x <= drain.rect.max.x;
-                if( drain.rect.contains( tf.position ) || pastDrainFloor )
-                {
-                    ball.active = false;
-                    vel.linear = {};
-                    ctx.commands.destroyEntity( ballEntity );
-                    ctx.events.push( ecs::BallDrainedEvent{ ballEntity } );
-                }
-            } );
-    } );
-}
-
-void processRampSensors(const ecs::StepContext& ctx )
-{
-    ctx.registry.each<RampSensor>( [&](const ecs::Entity rampEntity, RampSensor& sensor ) {
-        std::erase_if( sensor.activeBalls, [&](const ecs::Entity trackedBall ) {
-            if( !ctx.registry.isAlive( trackedBall ) )
-            {
-                return true;
+                return;
             }
-            const auto* ball = ctx.registry.tryGet<physics::Ball>( trackedBall );
-            return ball == nullptr || !ball->active || ball->activeRamp != rampEntity;
-        } );
 
-        ctx.registry.each<physics::Ball>( [&](const ecs::Entity ballEntity, const physics::Ball& ball ) {
-            if( !ball.active || ball.captured || ball.activeRamp != rampEntity )
+            if( saucer.cooldownTimer > 0.0F )
             {
                 return;
             }
-            if( std::ranges::find(sensor.activeBalls, ballEntity ) !=
-                sensor.activeBalls.end() )
-            {
-                return;
-            }
-            sensor.activeBalls.push_back( ballEntity );
-            sensor.flashTimer = kDefaultFlashDuration;
-            triggerLampFlash( ctx.registry, sensor.lampTag, kDefaultFlashDuration );
-            ctx.events.push( ecs::RolloverEvent{ .ball = ballEntity, .rollover = rampEntity } );
-            if( sensor.pointsAwarded > 0U )
-            {
-                ctx.events.push( ecs::ScoreEvent{ .source = rampEntity, .points = static_cast<std::int64_t>( sensor.pointsAwarded ) } );
-            }
-            if( !sensor.soundKey.empty() )
-            {
-                ctx.events.push( ecs::AudioCueEvent{ .soundKey = sensor.soundKey, .volume = 1.0F } );
-            }
+
+            const float captureRSq = saucer.radius * saucer.radius;
+            ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
+                [&]( const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
+                     physics::Ball& ball )
+                {
+                    if( !saucer.capturedBall.isNull() || !ball.active || ball.captured ||
+                        !physics::spansOverlapZ( ball.z, ball.radius, saucer.z, saucer.z + saucer.height ) )
+                    {
+                        return;
+                    }
+                    if( math::distanceSquared( tf.position, saucer.position ) <= captureRSq )
+                    {
+                        saucer.capturedBall = ballEntity;
+                        saucer.holdTimer = saucer.holdSeconds;
+                        saucer.flashTimer = kDefaultFlashDuration;
+                        ball.captured = true;
+                        tf.position = saucer.position;
+                        vel.linear = {};
+                        ball.z = saucer.z;
+                        ball.vz = 0.0F;
+                        triggerLampFlash( ctx.registry, saucer.lampTag, kDefaultFlashDuration );
+                        ctx.events.push(
+                            ecs::SaucerEvent{ .ball = ballEntity, .saucer = saucerEntity, .ejected = false } );
+                    }
+                } );
         } );
-    } );
+}
+
+void processDrains( const ecs::StepContext& ctx )
+{
+    ctx.registry.each<DrainZone>(
+        [&]( ecs::Entity, const DrainZone& drain )
+        {
+            ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
+                [&]( ecs::Entity ballEntity, const physics::Transform2D& tf, physics::Velocity2D& vel,
+                     physics::Ball& ball )
+                {
+                    if( !ball.active || ball.captured ||
+                        !physics::spansOverlapZ( ball.z, ball.radius, drain.z, drain.z + drain.height ) )
+                    {
+                        return;
+                    }
+                    const bool pastDrainFloor = tf.position.y > drain.rect.max.y && tf.position.x >= drain.rect.min.x &&
+                                                tf.position.x <= drain.rect.max.x;
+                    if( drain.rect.contains( tf.position ) || pastDrainFloor )
+                    {
+                        ball.active = false;
+                        vel.linear = {};
+                        ctx.commands.destroyEntity( ballEntity );
+                        ctx.events.push( ecs::BallDrainedEvent{ ballEntity } );
+                    }
+                } );
+        } );
+}
+
+void processRampSensors( const ecs::StepContext& ctx )
+{
+    ctx.registry.each<RampSensor>(
+        [&]( const ecs::Entity rampEntity, RampSensor& sensor )
+        {
+            std::erase_if( sensor.activeBalls,
+                           [&]( const ecs::Entity trackedBall )
+                           {
+                               if( !ctx.registry.isAlive( trackedBall ) )
+                               {
+                                   return true;
+                               }
+                               const auto* ball = ctx.registry.tryGet<physics::Ball>( trackedBall );
+                               return ball == nullptr || !ball->active || ball->activeRamp != rampEntity;
+                           } );
+
+            ctx.registry.each<physics::Ball>(
+                [&]( const ecs::Entity ballEntity, const physics::Ball& ball )
+                {
+                    if( !ball.active || ball.captured || ball.activeRamp != rampEntity )
+                    {
+                        return;
+                    }
+                    if( std::ranges::find( sensor.activeBalls, ballEntity ) != sensor.activeBalls.end() )
+                    {
+                        return;
+                    }
+                    sensor.activeBalls.push_back( ballEntity );
+                    sensor.flashTimer = kDefaultFlashDuration;
+                    triggerLampFlash( ctx.registry, sensor.lampTag, kDefaultFlashDuration );
+                    ctx.events.push( ecs::RolloverEvent{ .ball = ballEntity, .rollover = rampEntity } );
+                    if( !sensor.soundKey.empty() )
+                    {
+                        ctx.events.push( ecs::AudioCueEvent{ .soundKey = sensor.soundKey, .volume = 1.0F } );
+                    }
+                } );
+        } );
 }
 
 } // namespace
 
-void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
+void stepFlippers( const ecs::StepContext& ctx, const bool flippersEnabled )
 {
     if( !( ctx.dt > 0.0F ) || !std::isfinite( ctx.dt ) )
     {
@@ -487,14 +520,16 @@ void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
     }
 
     ctx.registry.each<Flipper, physics::CapsuleCollider>(
-        [&](const ecs::Entity flipperEntity, Flipper& flipper, physics::CapsuleCollider& capsule ) {
+        [&]( const ecs::Entity flipperEntity, Flipper& flipper, physics::CapsuleCollider& capsule )
+        {
             flipper.prevAngleRad = flipper.currentAngleRad;
-            const bool pressed = flippersEnabled && flipper.inputEnabled &&
-                ( flipper.side == table::FlipperSide::Left ? ctx.input.leftFlipperHeld
-                                                           : ctx.input.rightFlipperHeld );
+            const bool pressed =
+                flippersEnabled && flipper.inputEnabled &&
+                ( flipper.side == table::FlipperSide::Left ? ctx.input.leftFlipperHeld : ctx.input.rightFlipperHeld );
             const float targetAngle = pressed ? flipper.activeAngleRad : flipper.restAngleRad;
             const float diff = targetAngle - flipper.currentAngleRad;
-            if(const float maxStep = std::max( 0.0F, flipper.angularSpeedRadPerSec ) * ctx.dt; std::abs( diff ) <= maxStep )
+            if( const float maxStep = std::max( 0.0F, flipper.angularSpeedRadPerSec ) * ctx.dt;
+                std::abs( diff ) <= maxStep )
             {
                 flipper.currentAngleRad = targetAngle;
             }
@@ -512,13 +547,14 @@ void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
 
             if( std::abs( deltaAngle ) > 1.0e-6F )
             {
-                const int substeps = std::clamp(
-                    static_cast<int>( std::ceil( std::abs( deltaAngle ) / kFlipperSubstepMaxAngle ) ), 1,
-                    kMaxFlipperSubsteps );
+                const int substeps =
+                    std::clamp( static_cast<int>( std::ceil( std::abs( deltaAngle ) / kFlipperSubstepMaxAngle ) ), 1,
+                                kMaxFlipperSubsteps );
 
                 ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-                    [&](const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
-                         const physics::Ball& ball ) {
+                    [&]( const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
+                         const physics::Ball& ball )
+                    {
                         if( !ball.active || ball.captured ||
                             !physics::spansOverlapZ( ball.z, ball.radius, flipper.z, flipper.z + flipper.height ) )
                         {
@@ -542,7 +578,7 @@ void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
                             tf.position += hit->normal * ( hit->penetration + 1.0e-3F );
                             const math::Vec2 rVec = hit->point - flipper.pivot;
                             const math::Vec2 vSurface = flipper.angularVelocityRadPerSec * math::perpendicular( rVec );
-                            if(const float vn = math::dot( vel.linear - vSurface, hit->normal ); vn < 0.0F )
+                            if( const float vn = math::dot( vel.linear - vSurface, hit->normal ); vn < 0.0F )
                             {
                                 maxImpactSpeed = std::max( maxImpactSpeed, -vn );
                                 vel.linear -= hit->normal * ( ( 1.0F + restitution ) * vn );
@@ -560,7 +596,7 @@ void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
                                 const math::Vec2 rVec = sweepHit->point - flipper.pivot;
                                 const math::Vec2 vSurface =
                                     flipper.angularVelocityRadPerSec * math::perpendicular( rVec );
-                                if(const float vn = math::dot( vel.linear - vSurface, sweepHit->normal ); vn < 0.0F )
+                                if( const float vn = math::dot( vel.linear - vSurface, sweepHit->normal ); vn < 0.0F )
                                 {
                                     maxImpactSpeed = -vn;
                                     vel.linear -= sweepHit->normal * ( ( 1.0F + restitution ) * vn );
@@ -572,16 +608,19 @@ void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
 
                         if( hitThisTick )
                         {
-                            ctx.events.push(
-                                ecs::FlipperHitEvent{ .ball = ballEntity, .flipper = flipperEntity, .point = hitPoint, .impactSpeed = maxImpactSpeed } );
+                            ctx.events.push( ecs::FlipperHitEvent{ .ball = ballEntity,
+                                                                   .flipper = flipperEntity,
+                                                                   .point = hitPoint,
+                                                                   .impactSpeed = maxImpactSpeed } );
                         }
                     } );
             }
             else
             {
                 ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-                    [&](const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
-                         const physics::Ball& ball ) {
+                    [&]( const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
+                         const physics::Ball& ball )
+                    {
                         if( !ball.active || ball.captured ||
                             !physics::spansOverlapZ( ball.z, ball.radius, flipper.z, flipper.z + flipper.height ) )
                         {
@@ -594,94 +633,98 @@ void stepFlippers(const ecs::StepContext& ctx, const bool flippersEnabled )
                             return;
                         }
                         tf.position += hit->normal * hit->penetration;
-                        if(const float vn = math::dot( vel.linear, hit->normal ); vn < -1.0F )
+                        if( const float vn = math::dot( vel.linear, hit->normal ); vn < -1.0F )
                         {
                             vel.linear -= hit->normal * ( ( 1.0F + restitution ) * vn );
-                            ctx.events.push( ecs::FlipperHitEvent{ .ball = ballEntity, .flipper = flipperEntity, .point = hit->point, .impactSpeed = -vn } );
+                            ctx.events.push( ecs::FlipperHitEvent{ .ball = ballEntity,
+                                                                   .flipper = flipperEntity,
+                                                                   .point = hit->point,
+                                                                   .impactSpeed = -vn } );
                         }
                     } );
             }
         } );
 }
 
-void stepPlunger(const ecs::StepContext& ctx )
+void stepPlunger( const ecs::StepContext& ctx )
 {
-    ctx.registry.each<Plunger>( [&](const ecs::Entity plungerEntity, Plunger& plunger ) {
-        const float restTopY = plunger.position.y - plunger.height * 0.5F;
-        const float prevPull = plunger.currentPull;
-        const float prevTipY =
-            std::min( restTopY + prevPull * plunger.maxPullDistance, plunger.laneRect.max.y );
-
-        const float inputPull = math::clamp( ctx.input.plungerPull, 0.0F, 1.0F );
-        const bool pullDropped = prevPull > 0.05F && inputPull < prevPull - 0.1F && inputPull <= 0.05F;
-        const bool released =
-            ( ctx.input.plungerReleased && ( prevPull > 0.0F || inputPull > 0.0F ) ) || pullDropped;
-
-        plunger.wasReleased = released;
-
-        if( released )
+    ctx.registry.each<Plunger>(
+        [&]( const ecs::Entity plungerEntity, Plunger& plunger )
         {
-            const float launchPull = ctx.input.plungerReleased ? std::max( prevPull, inputPull ) : prevPull;
-            const float launchSpeed = math::clamp( launchPull, 0.0F, 1.0F ) * plunger.maxLaunchSpeed;
-            plunger.currentPull = 0.0F;
+            const float restTopY = plunger.position.y - plunger.height * 0.5F;
+            const float prevPull = plunger.currentPull;
+            const float prevTipY = std::min( restTopY + prevPull * plunger.maxPullDistance, plunger.laneRect.max.y );
+
+            const float inputPull = math::clamp( ctx.input.plungerPull, 0.0F, 1.0F );
+            const bool pullDropped = prevPull > 0.05F && inputPull < prevPull - 0.1F && inputPull <= 0.05F;
+            const bool released =
+                ( ctx.input.plungerReleased && ( prevPull > 0.0F || inputPull > 0.0F ) ) || pullDropped;
+
+            plunger.wasReleased = released;
+
+            if( released )
+            {
+                const float launchPull = ctx.input.plungerReleased ? std::max( prevPull, inputPull ) : prevPull;
+                const float launchSpeed = math::clamp( launchPull, 0.0F, 1.0F ) * plunger.maxLaunchSpeed;
+                plunger.currentPull = 0.0F;
+
+                if( auto* seg = ctx.registry.tryGet<physics::SegmentCollider>( plungerEntity ) )
+                {
+                    seg->start = { .x = plunger.laneRect.min.x, .y = restTopY };
+                    seg->end = { .x = plunger.laneRect.max.x, .y = restTopY };
+                }
+
+                ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
+                    [&]( const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
+                         const physics::Ball& ball )
+                    {
+                        if( !ball.active || ball.captured || !plunger.laneRect.contains( tf.position ) ||
+                            !physics::spansOverlapZ( ball.z, ball.radius, plunger.z, plunger.z + plunger.zHeight ) )
+                        {
+                            return;
+                        }
+                        if( tf.position.y >= restTopY - ball.radius - 12.0F )
+                        {
+                            tf.position.y = std::min( tf.position.y, restTopY - ball.radius - 0.5F );
+                            vel.linear = { .x = 0.0F, .y = -launchSpeed };
+                            ctx.events.push( ecs::BallLaunchedEvent{ .ball = ballEntity, .speed = launchSpeed } );
+                            ctx.events.push( ecs::AudioCueEvent{ .soundKey = "plunger_launch", .volume = 1.0F } );
+                        }
+                    } );
+                return;
+            }
+
+            plunger.currentPull = inputPull;
+            const float newTipY =
+                std::min( restTopY + plunger.currentPull * plunger.maxPullDistance, plunger.laneRect.max.y );
 
             if( auto* seg = ctx.registry.tryGet<physics::SegmentCollider>( plungerEntity ) )
             {
-                seg->start = { .x = plunger.laneRect.min.x, .y = restTopY };
-                seg->end = { .x = plunger.laneRect.max.x, .y = restTopY };
+                seg->start = { .x = plunger.laneRect.min.x, .y = newTipY };
+                seg->end = { .x = plunger.laneRect.max.x, .y = newTipY };
             }
 
             ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-                [&](const ecs::Entity ballEntity, physics::Transform2D& tf, physics::Velocity2D& vel,
-                     const physics::Ball& ball ) {
+                [&]( ecs::Entity, physics::Transform2D& tf, physics::Velocity2D& vel, const physics::Ball& ball )
+                {
                     if( !ball.active || ball.captured || !plunger.laneRect.contains( tf.position ) ||
                         !physics::spansOverlapZ( ball.z, ball.radius, plunger.z, plunger.z + plunger.zHeight ) )
                     {
                         return;
                     }
-                    if( tf.position.y >= restTopY - ball.radius - 12.0F )
+                    const float prevSupportY = prevTipY - ball.radius;
+                    const float newSupportY = newTipY - ball.radius;
+                    const bool wasRestingOnPlunger = tf.position.y >= prevSupportY - 4.0F && vel.linear.y >= -5.0F;
+                    if( wasRestingOnPlunger || tf.position.y > newSupportY )
                     {
-                        tf.position.y = std::min( tf.position.y, restTopY - ball.radius - 0.5F );
-                        vel.linear = { .x = 0.0F, .y = -launchSpeed };
-                        ctx.events.push( ecs::BallLaunchedEvent{ .ball = ballEntity, .speed = launchSpeed } );
-                        ctx.events.push( ecs::AudioCueEvent{ .soundKey = "plunger_launch", .volume = 1.0F } );
+                        tf.position.y = newSupportY;
+                        vel.linear.y = std::min( vel.linear.y, 0.0F );
                     }
                 } );
-            return;
-        }
-
-        plunger.currentPull = inputPull;
-        const float newTipY =
-            std::min( restTopY + plunger.currentPull * plunger.maxPullDistance, plunger.laneRect.max.y );
-
-        if( auto* seg = ctx.registry.tryGet<physics::SegmentCollider>( plungerEntity ) )
-        {
-            seg->start = { .x = plunger.laneRect.min.x, .y = newTipY };
-            seg->end = { .x = plunger.laneRect.max.x, .y = newTipY };
-        }
-
-        ctx.registry.each<physics::Transform2D, physics::Velocity2D, physics::Ball>(
-            [&]( ecs::Entity, physics::Transform2D& tf, physics::Velocity2D& vel, const physics::Ball& ball ) {
-                if( !ball.active || ball.captured || !plunger.laneRect.contains( tf.position ) ||
-                    !physics::spansOverlapZ( ball.z, ball.radius, plunger.z, plunger.z + plunger.zHeight ) )
-                {
-                    return;
-                }
-                const float prevSupportY = prevTipY - ball.radius;
-                const float newSupportY = newTipY - ball.radius;
-                if(const bool wasRestingOnPlunger = tf.position.y >= prevSupportY - 4.0F && vel.linear.y >= -5.0F; tf.position.y > newSupportY || wasRestingOnPlunger )
-                {
-                    tf.position.y = newSupportY;
-                    if( vel.linear.y > 0.0F )
-                    {
-                        vel.linear.y = 0.0F;
-                    }
-                }
-            } );
-    } );
+        } );
 }
 
-void stepTableInteractions(const ecs::StepContext& ctx, const std::span<const physics::ContactRecord> contacts )
+void stepTableInteractions( const ecs::StepContext& ctx, const std::span<const physics::ContactRecord> contacts )
 {
     decayTimers( ctx.registry, ctx.dt );
     processContacts( ctx, contacts );

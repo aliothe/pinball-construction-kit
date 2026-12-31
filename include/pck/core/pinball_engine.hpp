@@ -20,7 +20,7 @@ namespace pck::core
 /// Deterministic pinball simulation engine driving ECS phases, rules, and snapshot export.
 class PinballEngine
 {
-public:
+  public:
     PinballEngine();
     ~PinballEngine();
     PinballEngine( PinballEngine&& ) noexcept;
@@ -28,27 +28,32 @@ public:
     PinballEngine( const PinballEngine& ) = delete;
     PinballEngine& operator=( const PinballEngine& ) = delete;
 
+    // The following methods are intentionally non-const: they mutate logical engine state
+    // stored behind Pimpl (std::unique_ptr does not propagate const).
+
     /// Validates and loads `table`. On validation failure, leaves prior engine state untouched.
-    [[nodiscard]] std::expected<void, std::vector<table::ValidationIssue>> loadTable( table::TableDefinition table ) const;
+    [[nodiscard]] std::expected<void, std::vector<table::ValidationIssue>>
+    loadTable( table::TableDefinition table ); // NOLINT(readability-make-member-function-const)
 
     /// Parses, validates, and loads a JSON table definition. Preserves prior state on error.
-    [[nodiscard]] std::expected<void, std::string> loadTableJson( std::string_view json ) const;
+    [[nodiscard]] std::expected<void, std::string>
+    loadTableJson( std::string_view json ); // NOLINT(readability-make-member-function-const)
 
     /// Starts a new game (Attract/GameOver -> ReadyToLaunch) on the currently loaded table.
-    void startGame() const;
+    void startGame(); // NOLINT(readability-make-member-function-const)
 
     /// Resets the current table back to Attract mode while preserving highScore.
-    void resetGame() const;
+    void resetGame(); // NOLINT(readability-make-member-function-const)
 
     /// Advances the simulation by one fixed timestep `dt` using `input`.
-    void step( float dt, const ecs::InputSnapshot& input ) const;
+    void step( float dt, const ecs::InputSnapshot& input ); // NOLINT(readability-make-member-function-const)
 
     [[nodiscard]] const snapshot::RenderSnapshot& renderSnapshot() const noexcept;
-    [[nodiscard]] std::vector<snapshot::AudioCue> drainAudioCues() const;
+    [[nodiscard]] std::vector<snapshot::AudioCue> drainAudioCues(); // NOLINT(readability-make-member-function-const)
     [[nodiscard]] const table::TableDefinition* loadedTable() const noexcept;
     [[nodiscard]] const rules::GameState& gameState() const noexcept;
 
-private:
+  private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

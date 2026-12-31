@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 2,
+  "id": "minimal_custom",
+  "name": "Neon Triad",
+  "author": "PCK Fixture",
+  "playfield": {
+    "width": 440,
+    "height": 760,
+    "gravity": 780,
+    "friction": 0.015,
+    "ballRadius": 10,
+    "ballMass": 1,
+    "maxBallSpeed": 1800,
+    "tiltWarningThreshold": 2,
+    "tiltLockoutThreshold": 3.5,
+    "ballsPerGame": 3,
+    "ballSaveSeconds": 10,
+    "playfieldDepth": 32,
+    "defaultCamera": {
+      "pitchDeg": 48,
+      "yawDeg": 0,
+      "distance": 920,
+      "fovDeg": 42,
+      "followBall": false
+    }
+  },
+  "theme": {
+    "backgroundColor": "#0B1120",
+    "primaryColor": "#8B5CF6",
+    "accentColor": "#F59E0B",
+    "railColor": "#2DD4BF",
+    "textColor": "#F8FAFC"
+  },
+  "walls": [
+    {
+      "id": "left_outer_wall",
+      "closed": false,
+      "polyline": [
+        { "x": 0, "y": 220 },
+        { "x": 0, "y": 720 },
+        { "x": 145, "y": 760 }
+      ],
+      "restitution": 0.45,
+      "friction": 0.08
+    },
+    {
+      "id": "right_outer_wall",
+      "closed": false,
+      "polyline": [
+        { "x": 440, "y": 220 },
+        { "x": 440, "y": 740 },
+        { "x": 400, "y": 740 }
+      ],
+      "restitution": 0.45,
+      "friction": 0.08
+    },
+    {
+      "id": "shooter_lane_divider",
+      "closed": false,
+      "polyline": [
+        { "x": 400, "y": 200 },
+        { "x": 400, "y": 740 }
+      ],
+      "restitution": 0.5,
+      "friction": 0.05
+    },
+    {
+      "id": "left_drain_funnel",
+      "closed": false,
+      "polyline": [
+        { "x": 0, "y": 660 },
+        { "x": 145, "y": 725 },
+        { "x": 145, "y": 760 }
+      ],
+      "restitution": 0.35,
+      "friction": 0.1
+    },
+    {
+      "id": "right_drain_funnel",
+      "closed": false,
+      "polyline": [
+        { "x": 400, "y": 660 },
+        { "x": 255, "y": 725 },
+        { "x": 255, "y": 760 }
+      ],
+      "restitution": 0.35,
+      "friction": 0.1
+    },
+    {
+      "id": "left_inlane_guide",
+      "closed": false,
+      "polyline": [
+        { "x": 42, "y": 500 },
+        { "x": 42, "y": 610 },
+        { "x": 142.76, "y": 650.36 }
+      ],
+      "height": 22,
+      "restitution": 0.4,
+      "friction": 0.05
+    },
+    {
+      "id": "right_inlane_guide",
+      "closed": false,
+      "polyline": [
+        { "x": 358, "y": 500 },
+        { "x": 358, "y": 610 },
+        { "x": 257.24, "y": 650.36 }
+      ],
+      "height": 22,
+      "restitution": 0.4,
+      "friction": 0.05
+    },
+    {
+      "id": "top_lane_divider_1",
+      "closed": false,
+      "polyline": [
+        { "x": 195, "y": 95 },
+        { "x": 195, "y": 145 }
+      ],
+      "restitution": 0.6,
+      "friction": 0.05
+    }
+  ],
+  "arcWalls": [
+    {
+      "id": "top_arch",
+      "center": { "x": 220, "y": 220 },
+      "radius": 220,
+      "startAngle": 3.14159265,
+      "endAngle": 6.2831853,
+      "restitution": 0.5,
+      "friction": 0.04
+    }
+  ],
+  "oneWayGates": [
+    {
+      "id": "shooter_gate",
+      "start": { "x": 400, "y": 95 },
+      "end": { "x": 400, "y": 200 },
+      "allowedDirection": { "x": -1, "y": 0 }
+    }
+  ],
+  "flippers": [
+    {
+      "id": "flipper_left",
+      "side": "left",
+      "pivot": { "x": 138, "y": 658 },
+      "length": 52,
+      "baseRadius": 9,
+      "tipRadius": 5,
+      "restAngleRad": 0.48,
+      "activeAngleRad": -0.52,
+      "angularSpeedRadPerSec": 18,
+      "restitution": 0.65
+    },
+    {
+      "id": "flipper_right",
+      "side": "right",
+      "pivot": { "x": 262, "y": 658 },
+      "length": 52,
+      "baseRadius": 9,
+      "tipRadius": 5,
+      "restAngleRad": 2.6615927,
+      "activeAngleRad": 3.6615927,
+      "angularSpeedRadPerSec": 18,
+      "restitution": 0.65
+    },
+    {
+      "id": "flipper_upper_right",
+      "side": "right",
+      "pivot": { "x": 356, "y": 360 },
+      "length": 44,
+      "baseRadius": 8,
+      "tipRadius": 4.5,
+      "restAngleRad": 2.66,
+      "activeAngleRad": 3.66,
+      "angularSpeedRadPerSec": 18,
+      "restitution": 0.65
+    }
+  ],
+  "plunger": {
+    "id": "main_plunger",
+    "position": { "x": 420, "y": 700 },
+    "width": 26,
+    "height": 40,
+    "maxPullDistance": 56,
+    "maxLaunchSpeed": 1550,
+    "laneRect": {
+      "min": { "x": 402, "y": 200 },
+      "max": { "x": 438, "y": 735 }
+    }
+  },
+  "bumpers": [
+    {
+      "id": "bumper_left",
+      "position": { "x": 155, "y": 235 },
+      "radius": 22,
+      "kickImpulse": 440,
+      "points": 150,
+      "soundKey": "bumper_hit",
+      "lampTag": "bumpers"
+    },
+    {
+      "id": "bumper_right",
+      "position": { "x": 245, "y": 235 },
+      "radius": 22,
+      "kickImpulse": 440,
+      "points": 150,
+      "soundKey": "bumper_hit",
+      "lampTag": "bumpers"
+    }
+  ],
+  "slingshots": [
+    {
+      "id": "sling_left",
+      "a": { "x": 68, "y": 515 },
+      "b": { "x": 124, "y": 615 },
+      "c": { "x": 68, "y": 595 },
+      "activeEdge": 0,
+      "kickImpulse": 380,
+      "points": 50,
+      "soundKey": "slingshot_kick",
+      "lampTag": "slingshots"
+    },
+    {
+      "id": "sling_right",
+      "a": { "x": 332, "y": 515 },
+      "b": { "x": 276, "y": 615 },
+      "c": { "x": 332, "y": 595 },
+      "activeEdge": 0,
+      "kickImpulse": 380,
+      "points": 50,
+      "soundKey": "slingshot_kick",
+      "lampTag": "slingshots"
+    }
+  ],
+  "targets": [
+    {
+      "id": "target_left_wall",
+      "start": { "x": 24, "y": 340 },
+      "end": { "x": 24, "y": 380 },
+      "kind": "standup",
+      "points": 250,
+      "soundKey": "target_hit",
+      "lampTag": "targets"
+    },
+    {
+      "id": "target_mid_left",
+      "start": { "x": 110, "y": 340 },
+      "end": { "x": 128, "y": 370 },
+      "kind": "standup",
+      "points": 250,
+      "soundKey": "target_hit",
+      "lampTag": "targets"
+    },
+    {
+      "id": "target_upper_left",
+      "start": { "x": 68, "y": 280 },
+      "end": { "x": 88, "y": 305 },
+      "kind": "standup",
+      "points": 300,
+      "soundKey": "target_hit",
+      "lampTag": "targets"
+    }
+  ],
+  "rollovers": [
+    {
+      "id": "rollover_left",
+      "position": { "x": 165, "y": 120 },
+      "radius": 12,
+      "points": 150,
+      "tag": "top_lanes",
+      "soundKey": "rollover_blip",
+      "lampTag": "lane_left"
+    },
+    {
+      "id": "rollover_right",
+      "position": { "x": 225, "y": 120 },
+      "radius": 12,
+      "points": 150,
+      "tag": "top_lanes",
+      "soundKey": "rollover_blip",
+      "lampTag": "lane_right"
+    }
+  ],
+  "spinners": [
+    {
+      "id": "spinner_orbit",
+      "center": { "x": 48, "y": 280 },
+      "width": 28,
+      "angleRad": 0,
+      "pointsPerSpin": 75,
+      "soundKey": "spinner_tick"
+    }
+  ],
+  "saucers": [],
+  "drain": {
+    "rect": {
+      "min": { "x": 145, "y": 725 },
+      "max": { "x": 255, "y": 758 }
+    }
+  },
+  "lamps": [
+    {
+      "id": "lamp_lane_left",
+      "position": { "x": 165, "y": 150 },
+      "radius": 8,
+      "color": "#F59E0B",
+      "groupTag": "lane_left",
+      "initialMode": "off"
+    },
+    {
+      "id": "lamp_lane_right",
+      "position": { "x": 225, "y": 150 },
+      "radius": 8,
+      "color": "#F59E0B",
+      "groupTag": "lane_right",
+      "initialMode": "off"
+    },
+    {
+      "id": "lamp_bumpers",
+      "position": { "x": 200, "y": 265 },
+      "radius": 10,
+      "color": "#8B5CF6",
+      "groupTag": "bumpers",
+      "initialMode": "on"
+    },
+    {
+      "id": "lamp_targets",
+      "position": { "x": 105, "y": 395 },
+      "radius": 9,
+      "color": "#2DD4BF",
+      "groupTag": "targets",
+      "initialMode": "blink"
+    }
+  ],
+  "audioAssets": {
+    "ball_drain": "sfx/ball_drain.wav",
+    "bumper_hit": "sfx/bumper_pop.wav",
+    "flipper_up": "sfx/flipper_solenoid.wav",
+    "plunger_launch": "sfx/plunger_spring.wav",
+    "rollover_blip": "sfx/rollover_blip.wav",
+    "slingshot_kick": "sfx/slingshot_snap.wav",
+    "spinner_tick": "sfx/spinner_tick.wav",
+    "target_hit": "sfx/target_clack.wav",
+    "tilt_warning": "sfx/tilt_buzz.wav"
+  },
+  "scoringRules": {
+    "comboWindowSeconds": 3,
+    "maxMultiplier": 6,
+    "dropBankBonus": 2500,
+    "extraBallScore": 80000,
+    "multiballTriggerTag": "",
+    "multiballBallCount": 2
+  },
+  "ramps": [],
+  "upperPlayfields": []
+}

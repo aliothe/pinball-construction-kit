@@ -12,7 +12,8 @@ void Schedule::addSystem( Phase phase, std::string name, System system )
     {
         throw std::invalid_argument( "Schedule::addSystem requires a callable system" );
     }
-    phases_.at( static_cast<std::size_t>( phase ) ).push_back( Entry{ .name = std::move( name ), .system = std::move( system ) } );
+    phases_.at( static_cast<std::size_t>( phase ) )
+        .push_back( Entry{ .name = std::move( name ), .system = std::move( system ) } );
 }
 
 void Schedule::step( Registry& registry, CommandBuffer& commands, EventQueue& events, const InputSnapshot& input,
@@ -22,10 +23,15 @@ void Schedule::step( Registry& registry, CommandBuffer& commands, EventQueue& ev
     {
         throw std::invalid_argument( "Schedule::step requires a positive dt" );
     }
-    StepContext context{ .dt = dt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = tickIndex_ };
+    StepContext context{ .dt = dt,
+                         .input = input,
+                         .registry = registry,
+                         .commands = commands,
+                         .events = events,
+                         .tickIndex = tickIndex_ };
     for( const Phase phase : kPhaseOrder )
     {
-        for( auto&[name, system] : phases_[static_cast<std::size_t>( phase )] )
+        for( auto& [name, system] : phases_[static_cast<std::size_t>( phase )] )
         {
             system( context );
         }
@@ -37,7 +43,7 @@ void Schedule::step( Registry& registry, CommandBuffer& commands, EventQueue& ev
 std::vector<std::string_view> Schedule::systemNames( Phase phase ) const
 {
     std::vector<std::string_view> names;
-    for( const auto&[name, system] : phases_.at( static_cast<std::size_t>( phase ) ) )
+    for( const auto& [name, system] : phases_.at( static_cast<std::size_t>( phase ) ) )
     {
         names.emplace_back( name );
     }

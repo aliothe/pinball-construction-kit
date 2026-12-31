@@ -17,27 +17,28 @@ namespace
 constexpr float kMinTriangleAreaTwice = 1.0e-3F;
 constexpr float kMinSegmentLengthSq = 1.0e-6F;
 
-[[nodiscard]] bool isFinite(const float v ) noexcept
+[[nodiscard]] bool isFinite( const float v ) noexcept
 {
     return std::isfinite( v );
 }
 
-[[nodiscard]] bool isFinite(const math::Vec2 v ) noexcept
+[[nodiscard]] bool isFinite( const math::Vec2 v ) noexcept
 {
     return isFinite( v.x ) && isFinite( v.y );
 }
 
-[[nodiscard]] bool isFinite(const math::Vec3 v ) noexcept
+[[nodiscard]] bool isFinite( const math::Vec3 v ) noexcept
 {
     return isFinite( v.x ) && isFinite( v.y ) && isFinite( v.z );
 }
 
 [[nodiscard]] bool isBlank( std::string_view text ) noexcept
 {
-    return std::ranges::all_of( text, [](const unsigned char ch ) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; } );
+    return std::ranges::all_of( text, []( const unsigned char ch )
+                                { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'; } );
 }
 
-[[nodiscard]] bool isInsideBounds(const math::Vec2 p, const PlayfieldConfig& pf ) noexcept
+[[nodiscard]] bool isInsideBounds( const math::Vec2 p, const PlayfieldConfig& pf ) noexcept
 {
     return isFinite( p ) && p.x >= 0.0F && p.x <= pf.width && p.y >= 0.0F && p.y <= pf.height;
 }
@@ -52,7 +53,8 @@ void addIssue( std::vector<ValidationIssue>& issues, std::string path, std::stri
     issues.push_back( ValidationIssue{ .path = std::move( path ), .message = std::move( message ) } );
 }
 
-void checkPositiveFinite( std::vector<ValidationIssue>& issues, const float value, std::string path, std::string_view label )
+void checkPositiveFinite( std::vector<ValidationIssue>& issues, const float value, std::string path,
+                          std::string_view label )
 {
     if( !isFinite( value ) || value <= 0.0F )
     {
@@ -69,7 +71,8 @@ void checkNonNegativeFinite( std::vector<ValidationIssue>& issues, const float v
     }
 }
 
-void checkUnitInterval( std::vector<ValidationIssue>& issues, const float value, std::string path, std::string_view label )
+void checkUnitInterval( std::vector<ValidationIssue>& issues, const float value, std::string path,
+                        std::string_view label )
 {
     if( !isFinite( value ) || value < 0.0F || value > 1.0F )
     {
@@ -91,7 +94,8 @@ void checkNonEmptyId( std::vector<ValidationIssue>& issues, std::set<std::string
     }
 }
 
-void checkElevation( std::vector<ValidationIssue>& issues, const float z, const float height, const std::string& basePath )
+void checkElevation( std::vector<ValidationIssue>& issues, const float z, const float height,
+                     const std::string& basePath )
 {
     checkNonNegativeFinite( issues, z, basePath + ".z", "z" );
     checkPositiveFinite( issues, height, basePath + ".height", "height" );
@@ -164,8 +168,7 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
     if( isFinite( pf.tiltWarningThreshold ) && isFinite( pf.tiltLockoutThreshold ) &&
         pf.tiltLockoutThreshold < pf.tiltWarningThreshold )
     {
-        addIssue( issues, "playfield.tiltLockoutThreshold",
-                  "tiltLockoutThreshold must be >= tiltWarningThreshold" );
+        addIssue( issues, "playfield.tiltLockoutThreshold", "tiltLockoutThreshold must be >= tiltWarningThreshold" );
     }
     if( pf.ballsPerGame == 0U )
     {
@@ -196,7 +199,7 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
     }
 
     // Drain zone
-    if(const auto& drainRect = table.drain.rect; !isFinite( drainRect.min ) || !isFinite( drainRect.max ) )
+    if( const auto& drainRect = table.drain.rect; !isFinite( drainRect.min ) || !isFinite( drainRect.max ) )
     {
         addIssue( issues, "drain.rect", "drain rect coordinates must be finite" );
     }
@@ -211,7 +214,8 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
 
     // Plunger / shooter lane
     {
-        const auto&[id, position, width, height, maxPullDistance, maxLaunchSpeed, laneRect, z, zHeight] = table.plunger;
+        const auto& [id, position, width, height, maxPullDistance, maxLaunchSpeed, laneRect, z, zHeight] =
+            table.plunger;
         if( isBlank( id ) )
         {
             addIssue( issues, "plunger.id", "plunger id must be non-empty" );
@@ -254,14 +258,15 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
             const auto& wall = table.walls[i];
             const std::string base = std::format( "walls[{}]", i );
             checkNonEmptyId( issues, wallIds, wall.id, base + ".id" );
-            if(const std::size_t minPoints = wall.closed ? 3U : 2U; wall.polyline.size() < minPoints )
+            if( const std::size_t minPoints = wall.closed ? 3U : 2U; wall.polyline.size() < minPoints )
             {
                 addIssue( issues, base + ".polyline",
                           std::format( "wall polyline requires at least {} points", minPoints ) );
             }
             for( std::size_t j = 0; j < wall.polyline.size(); ++j )
             {
-                checkPointInPlayfield( issues, wall.polyline[j], pf, validPf, std::format( "{}.polyline[{}]", base, j ) );
+                checkPointInPlayfield( issues, wall.polyline[j], pf, validPf,
+                                       std::format( "{}.polyline[{}]", base, j ) );
             }
             checkUnitInterval( issues, wall.restitution, base + ".restitution", "restitution" );
             checkNonNegativeFinite( issues, wall.friction, base + ".friction", "friction" );
@@ -272,7 +277,7 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
     std::set<std::string, std::less<>> arcIds;
     for( std::size_t i = 0; i < table.arcWalls.size(); ++i )
     {
-        const auto&[id, center, radius, startAngle, endAngle, restitution, friction, z, height] = table.arcWalls[i];
+        const auto& [id, center, radius, startAngle, endAngle, restitution, friction, z, height] = table.arcWalls[i];
         const std::string base = std::format( "arcWalls[{}]", i );
         checkNonEmptyId( issues, arcIds, id, base + ".id" );
         if( !isFinite( center ) )
@@ -286,23 +291,21 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
         }
         else if( validPf && isFinite( center ) && isFinite( radius ) && radius > 0.0F )
         {
-            const auto pointAt = [&](const float angle ) noexcept -> math::Vec2 {
-                return { .x = center.x + std::cos( angle ) * radius,
-                         .y = center.y + std::sin( angle ) * radius };
-            };
-            bool outOfBounds = !isInsideBounds( pointAt( startAngle ), pf ) ||
-                               !isInsideBounds( pointAt( endAngle ), pf );
+            const auto pointAt = [&]( const float angle ) noexcept -> math::Vec2
+            { return { .x = center.x + std::cos( angle ) * radius, .y = center.y + std::sin( angle ) * radius }; };
+            bool outOfBounds =
+                !isInsideBounds( pointAt( startAngle ), pf ) || !isInsideBounds( pointAt( endAngle ), pf );
             if( !outOfBounds )
             {
                 const float lo = std::min( startAngle, endAngle );
                 const float hi = std::max( startAngle, endAngle );
                 constexpr float kTwoPi = 2.0F * math::kPi;
-                constexpr std::array kCardinalAngles{
-                    0.0F, 0.5F * math::kPi, math::kPi, 1.5F * math::kPi };
+                constexpr std::array kCardinalAngles{ 0.0F, 0.5F * math::kPi, math::kPi, 1.5F * math::kPi };
                 for( const float cardinal : kCardinalAngles )
                 {
                     const float k = std::ceil( ( lo - cardinal ) / kTwoPi );
-                    if(const float theta = cardinal + k * kTwoPi; theta <= hi && !isInsideBounds( pointAt( theta ), pf ) )
+                    if( const float theta = cardinal + k * kTwoPi;
+                        theta <= hi && !isInsideBounds( pointAt( theta ), pf ) )
                     {
                         outOfBounds = true;
                         break;
@@ -323,13 +326,12 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
     std::set<std::string, std::less<>> gateIds;
     for( std::size_t i = 0; i < table.oneWayGates.size(); ++i )
     {
-        const auto&[id, start, end, allowedDirection, z, height] = table.oneWayGates[i];
+        const auto& [id, start, end, allowedDirection, z, height] = table.oneWayGates[i];
         const std::string base = std::format( "oneWayGates[{}]", i );
         checkNonEmptyId( issues, gateIds, id, base + ".id" );
         checkPointInPlayfield( issues, start, pf, validPf, base + ".start" );
         checkPointInPlayfield( issues, end, pf, validPf, base + ".end" );
-        if( isFinite( start ) && isFinite( end ) &&
-            math::distanceSquared( start, end ) <= kMinSegmentLengthSq )
+        if( isFinite( start ) && isFinite( end ) && math::distanceSquared( start, end ) <= kMinSegmentLengthSq )
         {
             addIssue( issues, base + ".end", "one-way gate start and end must be distinct" );
         }
@@ -360,8 +362,7 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
         checkUnitInterval( issues, f.restitution, base + ".restitution", "restitution" );
         if( !isFinite( f.restAngleRad ) || !isFinite( f.activeAngleRad ) || f.restAngleRad == f.activeAngleRad )
         {
-            addIssue( issues, base + ".activeAngleRad",
-                      "restAngleRad and activeAngleRad must be finite and distinct" );
+            addIssue( issues, base + ".activeAngleRad", "restAngleRad and activeAngleRad must be finite and distinct" );
         }
         else if( validPf && isFinite( f.pivot ) && isFinite( f.length ) && f.length > 0.0F )
         {
@@ -425,8 +426,7 @@ std::expected<void, std::vector<ValidationIssue>> validateTableDefinition( const
         checkNonEmptyId( issues, targetIds, t.id, base + ".id" );
         checkPointInPlayfield( issues, t.start, pf, validPf, base + ".start" );
         checkPointInPlayfield( issues, t.end, pf, validPf, base + ".end" );
-        if( isFinite( t.start ) && isFinite( t.end ) &&
-            math::distanceSquared( t.start, t.end ) <= kMinSegmentLengthSq )
+        if( isFinite( t.start ) && isFinite( t.end ) && math::distanceSquared( t.start, t.end ) <= kMinSegmentLengthSq )
         {
             addIssue( issues, base + ".end", "target start and end must be distinct" );
         }

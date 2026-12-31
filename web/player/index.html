@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Pinball Construction Kit — Player</title>
+    <title>Pinball Construction Kit — 2.5D Player</title>
     <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
         <header class="page-header">
             <div class="page-title">
                 <h1>PINBALL CONSTRUCTION KIT</h1>
-                <p>C++23 ECS + CCD Physics compiled to WebAssembly</p>
+                <p>C++23 2.5D/Z-Elevation ECS + CCD Physics compiled to WebAssembly</p>
             </div>
             <div class="page-actions">
                 <label class="file-btn">
@@ -35,7 +35,17 @@
                     <li><span>Nudge Up</span><span><kbd>↑</kbd></span></li>
                     <li><span>Start Game</span><span><kbd>Enter</kbd></span></li>
                     <li><span>Reset Table</span><span><kbd>R</kbd></span></li>
-                    <li><span>Touch / Mouse</span><span>Tap left/right halves or buttons</span></li>
+                    <li><span>Touch / Mouse (Cabinet)</span><span>Tap left/right halves or buttons</span></li>
+                </ul>
+
+                <h2 class="legend-subhead">2.5D Camera &amp; Skyway Ramp</h2>
+                <ul class="legend-list">
+                    <li><span>View Presets</span><span>2.5D Cabinet / Z-Inspect / Top-Down / Flat 2D</span></li>
+                    <li><span>Tilt &amp; Angle</span><span>Sliders adjust pitch (0–60°) &amp; yaw (±35°)</span></li>
+                    <li><span>Z-Inspect Orbit</span><span>Left-drag on canvas to inspect Z-elevation</span></li>
+                    <li><span>Z-Inspect Pan</span><span>Right-drag or <kbd>Shift</kbd> + Left-drag</span></li>
+                    <li><span>Z-Inspect Zoom</span><span>Mouse wheel over canvas</span></li>
+                    <li><span>Skyway Ramp</span><span>Shoot left orbit up to z=44 above bumpers</span></li>
                 </ul>
             </aside>
         </main>
@@ -65,6 +75,9 @@
                 const player = await mountPinballPlayer(container, {
                     wasmModuleUrl: wasmUrl,
                     tableJson: starterJson,
+                    rendererMode: '25d',
+                    cameraMode: 'cabinet',
+                    showCameraControls: true,
                     autoStart: false,
                     showTouchControls: true,
                 });

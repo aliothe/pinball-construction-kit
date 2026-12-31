@@ -14,7 +14,8 @@ namespace pck::core::physics
 {
 
 /// Returns true when a ball occupying `[ballZ, ballZ + 2 * ballRadius]` overlaps `[zMin, zMax]`.
-[[nodiscard]] constexpr bool spansOverlapZ(const float ballZ, const float ballRadius, const float zMin, const float zMax ) noexcept
+[[nodiscard]] constexpr bool spansOverlapZ( const float ballZ, const float ballRadius, const float zMin,
+                                            const float zMax ) noexcept
 {
     return ballZ < zMax && ballZ + 2.0F * ballRadius > zMin;
 }
@@ -54,8 +55,7 @@ struct PhysicsMaterial
     float friction{ 0.05F };
     float kickImpulse{ 0.0F };
 
-    [[nodiscard]] friend constexpr bool operator==( const PhysicsMaterial&,
-                                                    const PhysicsMaterial& ) noexcept = default;
+    [[nodiscard]] friend constexpr bool operator==( const PhysicsMaterial&, const PhysicsMaterial& ) noexcept = default;
 };
 
 struct ColliderTag
@@ -85,8 +85,7 @@ struct SegmentCollider
     float zMin{ 0.0F };
     float zMax{ 30.0F };
 
-    [[nodiscard]] friend constexpr bool operator==( const SegmentCollider&,
-                                                    const SegmentCollider& ) noexcept = default;
+    [[nodiscard]] friend constexpr bool operator==( const SegmentCollider&, const SegmentCollider& ) noexcept = default;
 };
 
 struct ArcCollider
@@ -112,8 +111,7 @@ struct CapsuleCollider
     float zMin{ 0.0F };
     float zMax{ 30.0F };
 
-    [[nodiscard]] friend constexpr bool operator==( const CapsuleCollider&,
-                                                    const CapsuleCollider& ) noexcept = default;
+    [[nodiscard]] friend constexpr bool operator==( const CapsuleCollider&, const CapsuleCollider& ) noexcept = default;
 };
 
 struct OneWayGate

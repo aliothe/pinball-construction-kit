@@ -21,80 +21,93 @@ constexpr float kTwoPi = 2.0F * math::kPi;
 void resetPlayfieldEntities( ecs::Registry& registry )
 {
     std::vector<ecs::Entity> ballsToDestroy;
-    registry.each<physics::Ball>( [&](const ecs::Entity entity, const physics::Ball& ) {
-        ballsToDestroy.push_back( entity );
-    } );
+    registry.each<physics::Ball>( [&]( const ecs::Entity entity, const physics::Ball& )
+                                  { ballsToDestroy.push_back( entity ); } );
     for( const ecs::Entity ball : ballsToDestroy )
     {
         registry.destroyEntity( ball );
     }
 
-    registry.each<mechanics::Flipper>( [&]( ecs::Entity, mechanics::Flipper& flipper ) {
-        flipper.inputEnabled = true;
-        flipper.currentAngleRad = flipper.restAngleRad;
-        flipper.prevAngleRad = flipper.restAngleRad;
-        flipper.angularVelocityRadPerSec = 0.0F;
-    } );
+    registry.each<mechanics::Flipper>(
+        [&]( ecs::Entity, mechanics::Flipper& flipper )
+        {
+            flipper.inputEnabled = true;
+            flipper.currentAngleRad = flipper.restAngleRad;
+            flipper.prevAngleRad = flipper.restAngleRad;
+            flipper.angularVelocityRadPerSec = 0.0F;
+        } );
 
-    registry.each<mechanics::Plunger>( [&]( ecs::Entity, mechanics::Plunger& plunger ) {
-        plunger.currentPull = 0.0F;
-        plunger.wasReleased = false;
-    } );
+    registry.each<mechanics::Plunger>(
+        [&]( ecs::Entity, mechanics::Plunger& plunger )
+        {
+            plunger.currentPull = 0.0F;
+            plunger.wasReleased = false;
+        } );
 
     registry.each<mechanics::Target, physics::SegmentCollider>(
-        [&]( ecs::Entity, mechanics::Target& target, physics::SegmentCollider& seg ) {
+        [&]( ecs::Entity, mechanics::Target& target, physics::SegmentCollider& seg )
+        {
             target.dropped = false;
             target.flashTimer = 0.0F;
             target.cooldownTimer = 0.0F;
             seg.enabled = true;
         } );
 
-    registry.each<mechanics::DropTargetBank>( [&]( ecs::Entity, mechanics::DropTargetBank& bank ) {
-        bank.pendingReset = false;
-        bank.resetTimer = 0.0F;
-        bank.completions = 0U;
-    } );
+    registry.each<mechanics::DropTargetBank>(
+        [&]( ecs::Entity, mechanics::DropTargetBank& bank )
+        {
+            bank.pendingReset = false;
+            bank.resetTimer = 0.0F;
+            bank.completions = 0U;
+        } );
 
-    registry.each<mechanics::KickoutSaucer>( [&]( ecs::Entity, mechanics::KickoutSaucer& saucer ) {
-        saucer.capturedBall = ecs::kNullEntity;
-        saucer.holdTimer = 0.0F;
-        saucer.cooldownTimer = 0.0F;
-        saucer.flashTimer = 0.0F;
-    } );
+    registry.each<mechanics::KickoutSaucer>(
+        [&]( ecs::Entity, mechanics::KickoutSaucer& saucer )
+        {
+            saucer.capturedBall = ecs::kNullEntity;
+            saucer.holdTimer = 0.0F;
+            saucer.cooldownTimer = 0.0F;
+            saucer.flashTimer = 0.0F;
+        } );
 
-    registry.each<mechanics::RolloverSwitch>( [&]( ecs::Entity, mechanics::RolloverSwitch& rollover ) {
-        rollover.occupied = false;
-        rollover.flashTimer = 0.0F;
-    } );
+    registry.each<mechanics::RolloverSwitch>(
+        [&]( ecs::Entity, mechanics::RolloverSwitch& rollover )
+        {
+            rollover.occupied = false;
+            rollover.flashTimer = 0.0F;
+        } );
 
-    registry.each<mechanics::Spinner>( [&]( ecs::Entity, mechanics::Spinner& spinner ) {
-        spinner.spinAngleRad = 0.0F;
-        spinner.spinVelocity = 0.0F;
-        spinner.spinAccumulator = 0.0F;
-    } );
+    registry.each<mechanics::Spinner>(
+        [&]( ecs::Entity, mechanics::Spinner& spinner )
+        {
+            spinner.spinAngleRad = 0.0F;
+            spinner.spinVelocity = 0.0F;
+            spinner.spinAccumulator = 0.0F;
+        } );
 }
 
 void setFlippersEnabled( ecs::Registry& registry, const bool enabled )
 {
-    registry.each<mechanics::Flipper>( [&]( ecs::Entity, mechanics::Flipper& flipper ) {
-        flipper.inputEnabled = enabled;
-    } );
+    registry.each<mechanics::Flipper>( [&]( ecs::Entity, mechanics::Flipper& flipper )
+                                       { flipper.inputEnabled = enabled; } );
 }
 
 [[nodiscard]] std::uint32_t countActiveBalls( const ecs::Registry& registry )
 {
     std::uint32_t count = 0U;
-    registry.each<physics::Ball>( [&]( ecs::Entity, const physics::Ball& ball ) {
-        if( ball.active )
+    registry.each<physics::Ball>(
+        [&]( ecs::Entity, const physics::Ball& ball )
         {
-            ++count;
-        }
-    } );
+            if( ball.active )
+            {
+                ++count;
+            }
+        } );
     return count;
 }
 
-void awardPoints(const ecs::StepContext& ctx, const table::TableDefinition& table, GameState& state, const ecs::Entity source,
-                  const std::uint64_t basePoints, const bool advanceCombo )
+void awardPoints( const ecs::StepContext& ctx, const table::TableDefinition& table, GameState& state,
+                  const ecs::Entity source, const std::uint64_t basePoints, const bool advanceCombo )
 {
     if( state.tilted || basePoints == 0U )
     {
@@ -140,14 +153,13 @@ void maybeTriggerMultiball( const table::TableDefinition& table, const mechanics
         return;
     }
 
-    const float launchSpeed =
-        table.plunger.maxLaunchSpeed > 0.0F ? table.plunger.maxLaunchSpeed * 0.9F : 1200.0F;
+    const float launchSpeed = table.plunger.maxLaunchSpeed > 0.0F ? table.plunger.maxLaunchSpeed * 0.9F : 1200.0F;
     const std::uint32_t toSpawn = desired - current;
     for( std::uint32_t i = 0U; i < toSpawn; ++i )
     {
         const math::Vec2 offset{ .x = 0.0F, .y = -static_cast<float>( i ) * ( world.ballRadius * 2.2F ) };
         static_cast<void>( mechanics::spawnBall( registry, world.ballSpawnPosition + offset, world.ballRadius,
-                                                world.ballMass, math::Vec2{ .x = 0.0F, .y = -launchSpeed } ) );
+                                                 world.ballMass, math::Vec2{ .x = 0.0F, .y = -launchSpeed } ) );
     }
 
     state.multiballActive = true;
@@ -155,7 +167,7 @@ void maybeTriggerMultiball( const table::TableDefinition& table, const mechanics
     state.statusBannerTimer = 2.5F;
 }
 
-[[nodiscard]] LampPattern toLampPattern(const table::LampMode mode ) noexcept
+[[nodiscard]] LampPattern toLampPattern( const table::LampMode mode ) noexcept
 {
     switch( mode )
     {
@@ -238,8 +250,8 @@ void resetToAttract( const table::TableDefinition& table, const mechanics::Table
     };
 }
 
-void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table, const mechanics::TableWorldHandle& world,
-                GameState& state, physics::NudgeState& nudgeState )
+void stepRules( const ecs::StepContext& ctx, const table::TableDefinition& table,
+                const mechanics::TableWorldHandle& world, GameState& state, physics::NudgeState& nudgeState )
 {
     const float dt = ctx.dt > 0.0F && std::isfinite( ctx.dt ) ? ctx.dt : 0.0F;
     state.elapsedSeconds += dt;
@@ -361,6 +373,11 @@ void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table,
                 maybeTriggerMultiball( table, world, ctx.registry, state, rollover->tag );
                 maybeTriggerMultiball( table, world, ctx.registry, state, rollover->lampTag );
             }
+            else if( const auto* ramp = ctx.registry.tryGet<mechanics::RampSensor>( rolloverEv->rollover ) )
+            {
+                awardPoints( ctx, table, state, rolloverEv->rollover, ramp->pointsAwarded, true );
+                maybeTriggerMultiball( table, world, ctx.registry, state, ramp->lampTag );
+            }
             continue;
         }
 
@@ -368,8 +385,8 @@ void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table,
         {
             if( const auto* spinner = ctx.registry.tryGet<mechanics::Spinner>( spinnerEv->spinner ) )
             {
-                const std::uint64_t pts =
-                    static_cast<std::uint64_t>( spinner->pointsPerSpin ) * static_cast<std::uint64_t>( spinnerEv->spins );
+                const std::uint64_t pts = static_cast<std::uint64_t>( spinner->pointsPerSpin ) *
+                                          static_cast<std::uint64_t>( spinnerEv->spins );
                 awardPoints( ctx, table, state, spinnerEv->spinner, pts, true );
             }
             continue;
@@ -414,23 +431,25 @@ void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table,
     }
 
     // Check drop-target bank completions.
-    ctx.registry.each<mechanics::DropTargetBank>( [&](const ecs::Entity bankEntity, const mechanics::DropTargetBank& bank ) {
-        if(auto& recorded = state.dropBankCompletions[bank.bankId]; bank.completions > recorded )
+    ctx.registry.each<mechanics::DropTargetBank>(
+        [&]( const ecs::Entity bankEntity, const mechanics::DropTargetBank& bank )
         {
-            const std::uint32_t newlyCompleted = bank.completions - recorded;
-            recorded = bank.completions;
-            if( !state.tilted )
+            if( auto& recorded = state.dropBankCompletions[bank.bankId]; bank.completions > recorded )
             {
-                const std::uint64_t bonus =
-                    static_cast<std::uint64_t>( table.scoringRules.dropBankBonus ) * newlyCompleted;
-                awardPoints( ctx, table, state, bankEntity, bonus, false );
-                state.statusBanner = "DROP BANK BONUS!";
-                state.statusBannerTimer = 2.0F;
-                ctx.events.push( ecs::AudioCueEvent{ .soundKey = "drop_bank_clear", .volume = 1.0F } );
-                maybeTriggerMultiball( table, world, ctx.registry, state, bank.bankId );
+                const std::uint32_t newlyCompleted = bank.completions - recorded;
+                recorded = bank.completions;
+                if( !state.tilted )
+                {
+                    const std::uint64_t bonus =
+                        static_cast<std::uint64_t>( table.scoringRules.dropBankBonus ) * newlyCompleted;
+                    awardPoints( ctx, table, state, bankEntity, bonus, false );
+                    state.statusBanner = "DROP BANK BONUS!";
+                    state.statusBannerTimer = 2.0F;
+                    ctx.events.push( ecs::AudioCueEvent{ .soundKey = "drop_bank_clear", .volume = 1.0F } );
+                    maybeTriggerMultiball( table, world, ctx.registry, state, bank.bankId );
+                }
             }
-        }
-    } );
+        } );
 
     if( sawBallDrained )
     {
@@ -477,7 +496,7 @@ void stepRules(const ecs::StepContext& ctx, const table::TableDefinition& table,
     }
 }
 
-float evaluateLampIntensity(const LampPattern pattern, const float elapsedSeconds, const std::size_t lampIndex,
+float evaluateLampIntensity( const LampPattern pattern, const float elapsedSeconds, const std::size_t lampIndex,
                              const float flashTimer ) noexcept
 {
     float base = 0.0F;
@@ -497,8 +516,8 @@ float evaluateLampIntensity(const LampPattern pattern, const float elapsedSecond
         break;
     case LampPattern::Chase:
     {
-        const float phase = std::fmod( std::max( 0.0F, elapsedSeconds ) * 6.0F + static_cast<float>( lampIndex ) * 0.7F,
-                                       kTwoPi );
+        const float phase =
+            std::fmod( std::max( 0.0F, elapsedSeconds ) * 6.0F + static_cast<float>( lampIndex ) * 0.7F, kTwoPi );
         base = 0.15F + 0.85F * std::max( 0.0F, std::sin( phase ) );
         break;
     }
@@ -514,36 +533,38 @@ float evaluateLampIntensity(const LampPattern pattern, const float elapsedSecond
 void updateLamps( ecs::Registry& registry, const GameState& state, float /*dt*/ )
 {
     std::size_t index = 0U;
-    registry.each<mechanics::Lamp>( [&]( ecs::Entity, mechanics::Lamp& lamp ) {
-        LampPattern pattern = toLampPattern( lamp.mode );
+    registry.each<mechanics::Lamp>(
+        [&]( ecs::Entity, mechanics::Lamp& lamp )
+        {
+            LampPattern pattern = toLampPattern( lamp.mode );
 
-        if( state.phase == snapshot::GamePhase::Attract || state.multiballActive )
-        {
-            pattern = LampPattern::Chase;
-        }
-        else if( lamp.groupTag == "ball_save" )
-        {
-            if( state.ballSaveTimer <= 0.0F )
+            if( state.phase == snapshot::GamePhase::Attract || state.multiballActive )
             {
-                pattern = LampPattern::Off;
+                pattern = LampPattern::Chase;
             }
-            else if( state.ballSaveTimer < 3.0F )
+            else if( lamp.groupTag == "ball_save" )
             {
-                pattern = LampPattern::Blink;
+                if( state.ballSaveTimer <= 0.0F )
+                {
+                    pattern = LampPattern::Off;
+                }
+                else if( state.ballSaveTimer < 3.0F )
+                {
+                    pattern = LampPattern::Blink;
+                }
+                else
+                {
+                    pattern = LampPattern::Solid;
+                }
             }
-            else
+            else if( lamp.groupTag == "multiplier" )
             {
-                pattern = LampPattern::Solid;
+                pattern = state.multiplier > 1U ? LampPattern::Solid : LampPattern::Off;
             }
-        }
-        else if( lamp.groupTag == "multiplier" )
-        {
-            pattern = state.multiplier > 1U ? LampPattern::Solid : LampPattern::Off;
-        }
 
-        lamp.intensity = evaluateLampIntensity( pattern, state.elapsedSeconds, index, lamp.flashTimer );
-        ++index;
-    } );
+            lamp.intensity = evaluateLampIntensity( pattern, state.elapsedSeconds, index, lamp.flashTimer );
+            ++index;
+        } );
 }
 
 } // namespace pck::core::rules

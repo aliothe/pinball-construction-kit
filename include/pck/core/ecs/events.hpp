@@ -112,21 +112,21 @@ struct AudioCueEvent
     float volume{ 1.0F };
 };
 
-using SimEvent = std::variant<WallHitEvent, FlipperHitEvent, BumperHitEvent, SlingshotHitEvent, TargetHitEvent,
-                              RolloverEvent, SpinnerEvent, SaucerEvent, BallLaunchedEvent, BallDrainedEvent, TiltEvent,
-                              ScoreEvent, AudioCueEvent>;
+using SimEvent =
+    std::variant<WallHitEvent, FlipperHitEvent, BumperHitEvent, SlingshotHitEvent, TargetHitEvent, RolloverEvent,
+                 SpinnerEvent, SaucerEvent, BallLaunchedEvent, BallDrainedEvent, TiltEvent, ScoreEvent, AudioCueEvent>;
 
 /// Ordered per-tick event list; the shell drains and clears it.
 class EventQueue
 {
-public:
+  public:
     void push( SimEvent event ) { events_.push_back( std::move( event ) ); }
     [[nodiscard]] std::span<const SimEvent> events() const noexcept { return events_; }
     [[nodiscard]] std::size_t size() const noexcept { return events_.size(); }
     [[nodiscard]] bool empty() const noexcept { return events_.empty(); }
     void clear() noexcept { events_.clear(); }
 
-private:
+  private:
     std::vector<SimEvent> events_;
 };
 

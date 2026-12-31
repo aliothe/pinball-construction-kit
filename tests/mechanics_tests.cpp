@@ -23,6 +23,7 @@ namespace mech = pck::core::mechanics;
 namespace phys = pck::core::physics;
 namespace ecs = pck::core::ecs;
 namespace tbl = pck::core::table;
+namespace math = pck::core::math;
 using pck::core::math::Vec2;
 
 namespace
@@ -95,7 +96,12 @@ PCK_TEST_CASE( "plunger launches ball up shooter lane past one-way gate onto pla
     {
         ecs::InputSnapshot input{};
         input.plungerPull = 0.95F;
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i ) };
+        ecs::StepContext ctx{ .dt = kDt,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i ) };
         mech::stepPlunger( ctx );
         phys::stepPhysics( ctx, world.physicsConfig );
         commands.flush( registry );
@@ -108,7 +114,8 @@ PCK_TEST_CASE( "plunger launches ball up shooter lane past one-way gate onto pla
         ecs::InputSnapshot input{};
         input.plungerPull = 0.95F;
         input.plungerReleased = true;
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 10U };
+        ecs::StepContext ctx{
+            .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 10U };
         mech::stepPlunger( ctx );
         phys::stepPhysics( ctx, world.physicsConfig );
         commands.flush( registry );
@@ -127,7 +134,12 @@ PCK_TEST_CASE( "plunger launches ball up shooter lane past one-way gate onto pla
     for( int i = 11; i < 240; ++i )
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i ) };
+        ecs::StepContext ctx{ .dt = kDt,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i ) };
         mech::stepPlunger( ctx );
         phys::stepPhysics( ctx, world.physicsConfig );
         commands.flush( registry );
@@ -142,7 +154,8 @@ PCK_TEST_CASE( "plunger launches ball up shooter lane past one-way gate onto pla
 
 PCK_TEST_CASE( "flipper imparts higher speed near tip than base and does not tunnel" )
 {
-    auto makeScenario = []( float xOffsetFromPivot ) {
+    auto makeScenario = []( float xOffsetFromPivot )
+    {
         ecs::Registry registry;
         ecs::CommandBuffer commands;
         ecs::EventQueue events;
@@ -163,11 +176,12 @@ PCK_TEST_CASE( "flipper imparts higher speed near tip than base and does not tun
             .restitution = 0.65F,
         };
         registry.emplace<mech::Flipper>( flipperEnt, flipper );
-        registry.emplace<phys::CapsuleCollider>( flipperEnt, Vec2{ .x = 100.0F, .y = 500.0F }, Vec2{ .x = 155.0F, .y = 523.0F }, 9.0F,
-                                                  5.0F, true );
+        registry.emplace<phys::CapsuleCollider>( flipperEnt, Vec2{ .x = 100.0F, .y = 500.0F },
+                                                 Vec2{ .x = 155.0F, .y = 523.0F }, 9.0F, 5.0F, true );
 
         const float yOnRest = 500.0F + std::tan( 0.4F ) * xOffsetFromPivot - 16.0F;
-        const ecs::Entity ball = mech::spawnBall( registry, Vec2{ .x = 100.0F + xOffsetFromPivot, .y = yOnRest }, 10.0F, 1.0F );
+        const ecs::Entity ball =
+            mech::spawnBall( registry, Vec2{ .x = 100.0F + xOffsetFromPivot, .y = yOnRest }, 10.0F, 1.0F );
 
         phys::TablePhysicsConfig cfg{};
         cfg.gravity = { .x = 0.0F, .y = 780.0F };
@@ -179,7 +193,12 @@ PCK_TEST_CASE( "flipper imparts higher speed near tip than base and does not tun
         {
             ecs::InputSnapshot input{};
             input.leftFlipperHeld = true;
-            ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i ) };
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
             mech::stepFlippers( ctx, true );
             phys::stepPhysics( ctx, cfg );
             commands.flush( registry );
@@ -224,8 +243,8 @@ PCK_TEST_CASE( "pop bumper and slingshot apply kick impulses and emit events" )
 
     const auto& sling = registry.get<mech::Slingshot>( world.slingshotEntities[0] );
     const Vec2 edgeMid = ( sling.a + sling.b ) * 0.5F;
-    const ecs::Entity ball2 =
-        mech::spawnBall( registry, edgeMid + Vec2{ .x = 14.0F, .y = -6.0F }, 10.0F, 1.0F, Vec2{ .x = -320.0F, .y = 120.0F } );
+    const ecs::Entity ball2 = mech::spawnBall( registry, edgeMid + Vec2{ .x = 14.0F, .y = -6.0F }, 10.0F, 1.0F,
+                                               Vec2{ .x = -320.0F, .y = 120.0F } );
 
     bool sawBumperHit = false;
     bool sawSlingshotHit = false;
@@ -234,7 +253,12 @@ PCK_TEST_CASE( "pop bumper and slingshot apply kick impulses and emit events" )
     {
         ecs::InputSnapshot input{};
         std::vector<phys::ContactRecord> contacts;
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i ) };
+        ecs::StepContext ctx{ .dt = kDt,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i ) };
         phys::stepPhysics( ctx, world.physicsConfig, contacts );
         mech::stepTableInteractions( ctx, contacts );
         commands.flush( registry );
@@ -275,10 +299,15 @@ PCK_TEST_CASE( "drop target bank tracks drops, disables colliders, and resets af
     {
         const auto& t = registry.get<mech::Target>( targetEntities[idx] );
         const std::vector contacts{
-            phys::ContactRecord{ .ball = dummyBall, .collider = targetEntities[idx], .point = ( t.start + t.end ) * 0.5F, .normal = { .x = 1.0F, .y = 0.0F }, .impactSpeed = 200.0F },
+            phys::ContactRecord{ .ball = dummyBall,
+                                 .collider = targetEntities[idx],
+                                 .point = ( t.start + t.end ) * 0.5F,
+                                 .normal = { .x = 1.0F, .y = 0.0F },
+                                 .impactSpeed = 200.0F },
         };
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = idx };
+        ecs::StepContext ctx{
+            .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = idx };
         mech::stepTableInteractions( ctx, contacts );
         PCK_CHECK( registry.get<mech::Target>( targetEntities[idx] ).dropped );
         PCK_CHECK( !registry.get<phys::SegmentCollider>( targetEntities[idx] ).enabled );
@@ -292,7 +321,12 @@ PCK_TEST_CASE( "drop target bank tracks drops, disables colliders, and resets af
     for( int i = 0; i < 15; ++i )
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i + 10 ) };
+        ecs::StepContext ctx{ .dt = kDt,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i + 10 ) };
         mech::stepTableInteractions( ctx, {} );
     }
     PCK_CHECK( !registry.get<mech::DropTargetBank>( bankEnt ).pendingReset );
@@ -318,7 +352,12 @@ PCK_TEST_CASE( "rollover, spinner, saucer capture-hold-eject, and drain behave d
     for( int i = 0; i < 3; ++i )
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i ) };
+        ecs::StepContext ctx{ .dt = kDt,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i ) };
         mech::stepTableInteractions( ctx, {} );
     }
     int rolloverEvents = 0;
@@ -335,13 +374,15 @@ PCK_TEST_CASE( "rollover, spinner, saucer capture-hold-eject, and drain behave d
     registry.get<phys::Transform2D>( ball ).position = Vec2{ .x = 200.0F, .y = 500.0F };
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 3U };
+        ecs::StepContext ctx{
+            .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 3U };
         mech::stepTableInteractions( ctx, {} );
     }
     registry.get<phys::Transform2D>( ball ).position = rollover.position;
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 4U };
+        ecs::StepContext ctx{
+            .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 4U };
         mech::stepTableInteractions( ctx, {} );
     }
     rolloverEvents = 0;
@@ -362,7 +403,12 @@ PCK_TEST_CASE( "rollover, spinner, saucer capture-hold-eject, and drain behave d
     for( int i = 0; i < 10; ++i )
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i + 10 ) };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i + 10 ) };
         mech::stepTableInteractions( ctx, {} );
         registry.get<phys::Transform2D>( ball ).position = Vec2{ .x = 200.0F, .y = 500.0F };
         registry.get<phys::Velocity2D>( ball ).linear = {};
@@ -388,14 +434,19 @@ PCK_TEST_CASE( "rollover, spinner, saucer capture-hold-eject, and drain behave d
     {
         ecs::InputSnapshot input{};
         std::vector<phys::ContactRecord> contacts;
-        ecs::StepContext ctx{ .dt = 0.05F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i + 30 ) };
+        ecs::StepContext ctx{ .dt = 0.05F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i + 30 ) };
         phys::stepPhysics( ctx, world.physicsConfig, contacts );
         mech::stepTableInteractions( ctx, contacts );
         if( i == 1 )
         {
             PCK_CHECK( registry.get<phys::Ball>( ball ).captured );
         }
-        if( registry.get<phys::Ball>( ball ).captured == false && i > 10 )
+        if( !registry.get<phys::Ball>( ball ).captured && i > 10 )
         {
             break;
         }
@@ -419,7 +470,12 @@ PCK_TEST_CASE( "rollover, spinner, saucer capture-hold-eject, and drain behave d
     registry.get<phys::Transform2D>( ball ).position = ( drain.rect.min + drain.rect.max ) * 0.5F;
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 99U };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = 99U };
         mech::stepTableInteractions( ctx, {} );
         commands.flush( registry );
     }
@@ -453,7 +509,12 @@ PCK_TEST_CASE( "passive-side slingshot corner hit does not kick and flippersEnab
     {
         ecs::InputSnapshot input{};
         std::vector<phys::ContactRecord> contacts;
-        ecs::StepContext ctx{ .dt = kDt, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i ) };
+        ecs::StepContext ctx{ .dt = kDt,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i ) };
         phys::stepPhysics( ctx, world.physicsConfig, contacts );
         mech::stepTableInteractions( ctx, contacts );
         commands.flush( registry );
@@ -479,7 +540,12 @@ PCK_TEST_CASE( "passive-side slingshot corner hit does not kick and flippersEnab
     {
         ecs::InputSnapshot input{};
         input.leftFlipperHeld = true;
-        ecs::StepContext ctx{ .dt = 0.01F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i + 10 ) };
+        ecs::StepContext ctx{ .dt = 0.01F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i + 10 ) };
         mech::stepFlippers( ctx, false );
     }
     PCK_CHECK_NEAR( registry.get<mech::Flipper>( leftFlipperEnt ).currentAngleRad, flipper.restAngleRad, 1e-4F );
@@ -499,7 +565,12 @@ PCK_TEST_CASE( "elevated ball skips lower mechanics and ramp sensor fires once p
 
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 0U };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = 0U };
         mech::stepTableInteractions( ctx, {} );
         commands.flush( registry );
     }
@@ -512,7 +583,12 @@ PCK_TEST_CASE( "elevated ball skips lower mechanics and ramp sensor fires once p
     {
         ecs::InputSnapshot input{};
         input.leftFlipperHeld = true;
-        ecs::StepContext ctx{ .dt = 0.01F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i + 1 ) };
+        ecs::StepContext ctx{ .dt = 0.01F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i + 1 ) };
         mech::stepFlippers( ctx, true );
     }
 
@@ -521,7 +597,12 @@ PCK_TEST_CASE( "elevated ball skips lower mechanics and ramp sensor fires once p
     registry.get<phys::Transform2D>( ball ).position = ( drain.rect.min + drain.rect.max ) * 0.5F;
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 10U };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = 10U };
         mech::stepTableInteractions( ctx, {} );
         commands.flush( registry );
     }
@@ -541,11 +622,17 @@ PCK_TEST_CASE( "elevated ball skips lower mechanics and ramp sensor fires once p
     for( int i = 0; i < 4; ++i )
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = static_cast<std::uint64_t>( i + 20 ) };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = static_cast<std::uint64_t>( i + 20 ) };
         mech::stepTableInteractions( ctx, {} );
     }
     int rampAudioCount = 0;
-    int rampScoreCount = 0;
+    int rampRolloverCount = 0;
+    int rawScoreCount = 0;
     for( const auto& ev : events.events() )
     {
         if( const auto* audio = std::get_if<ecs::AudioCueEvent>( &ev ) )
@@ -555,28 +642,47 @@ PCK_TEST_CASE( "elevated ball skips lower mechanics and ramp sensor fires once p
                 ++rampAudioCount;
             }
         }
+        if( const auto* rolloverEv = std::get_if<ecs::RolloverEvent>( &ev ) )
+        {
+            if( rolloverEv->rollover == rampEnt )
+            {
+                ++rampRolloverCount;
+            }
+        }
         if( std::holds_alternative<ecs::ScoreEvent>( ev ) )
         {
-            ++rampScoreCount;
+            ++rawScoreCount;
         }
     }
     PCK_CHECK_EQ( rampAudioCount, 1 );
-    PCK_CHECK_EQ( rampScoreCount, 1 );
+    PCK_CHECK_EQ( rampRolloverCount, 1 );
+    PCK_CHECK_EQ( rawScoreCount, 0 );
 
     // Detach and re-enter -> fires a second time.
     registry.get<phys::Ball>( ball ).activeRamp = ecs::kNullEntity;
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 30U };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = 30U };
         mech::stepTableInteractions( ctx, {} );
     }
     registry.get<phys::Ball>( ball ).activeRamp = rampEnt;
     {
         ecs::InputSnapshot input{};
-        ecs::StepContext ctx{ .dt = 0.02F, .input = input, .registry = registry, .commands = commands, .events = events, .tickIndex = 31U };
+        ecs::StepContext ctx{ .dt = 0.02F,
+                              .input = input,
+                              .registry = registry,
+                              .commands = commands,
+                              .events = events,
+                              .tickIndex = 31U };
         mech::stepTableInteractions( ctx, {} );
     }
     rampAudioCount = 0;
+    rampRolloverCount = 0;
     for( const auto& ev : events.events() )
     {
         if( const auto* audio = std::get_if<ecs::AudioCueEvent>( &ev ) )
@@ -586,8 +692,166 @@ PCK_TEST_CASE( "elevated ball skips lower mechanics and ramp sensor fires once p
                 ++rampAudioCount;
             }
         }
+        if( const auto* rolloverEv = std::get_if<ecs::RolloverEvent>( &ev ) )
+        {
+            if( rolloverEv->rollover == rampEnt )
+            {
+                ++rampRolloverCount;
+            }
+        }
     }
     PCK_CHECK_EQ( rampAudioCount, 2 );
+    PCK_CHECK_EQ( rampRolloverCount, 2 );
+}
+
+PCK_TEST_CASE( "cradled ball rolls down flipper and off tip after releasing flipper" )
+{
+    const auto table = loadClassicStarter();
+
+    const auto testFlipperSide = [&]( const bool testLeft )
+    {
+        ecs::Registry registry;
+        ecs::CommandBuffer commands;
+        ecs::EventQueue events;
+        const mech::TableWorldHandle world = mech::buildWorldFromTable( table, registry );
+
+        const auto& leftFlipper = registry.get<mech::Flipper>( world.flipperEntities[0] );
+        const auto& rightFlipper = registry.get<mech::Flipper>( world.flipperEntities[1] );
+        const auto& targetFlipper = testLeft ? leftFlipper : rightFlipper;
+
+        // Spawn ball on the inlane guide just above the flipper so it rolls into the held flipper cradle.
+        const Vec2 spawnPos = testLeft ? Vec2{ .x = 62.0F, .y = 650.0F } : Vec2{ .x = 298.0F, .y = 650.0F };
+        const ecs::Entity ball =
+            mech::spawnBall( registry, spawnPos, table.playfield.ballRadius, table.playfield.ballMass, Vec2{} );
+
+        constexpr float kDt = 1.0F / 240.0F;
+        // Phase 1: Hold flipper UP for 1.5s (360 ticks) so ball settles/cradles in the flipper pocket.
+        for( int i = 0; i < 360; ++i )
+        {
+            ecs::InputSnapshot input{};
+            input.leftFlipperHeld = testLeft;
+            input.rightFlipperHeld = !testLeft;
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
+            mech::stepFlippers( ctx, true );
+            phys::stepPhysics( ctx, world.physicsConfig );
+            commands.flush( registry );
+        }
+
+        const Vec2 cradledPos = registry.get<phys::Transform2D>( ball ).position;
+        PCK_CHECK( cradledPos.y > 650.0F && cradledPos.y < 720.0F );
+        PCK_CHECK( math::length( registry.get<phys::Velocity2D>( ball ).linear ) < 25.0F );
+
+        // Verify cradling remains stable while flipper stays held for another 0.5s.
+        for( int i = 360; i < 480; ++i )
+        {
+            ecs::InputSnapshot input{};
+            input.leftFlipperHeld = testLeft;
+            input.rightFlipperHeld = !testLeft;
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
+            mech::stepFlippers( ctx, true );
+            phys::stepPhysics( ctx, world.physicsConfig );
+            commands.flush( registry );
+        }
+        const Vec2 stillCradledPos = registry.get<phys::Transform2D>( ball ).position;
+        PCK_CHECK( math::distance( stillCradledPos, cradledPos ) < 5.0F );
+
+        // Phase 2: Release flipper and step 1.5s (360 ticks); ball must roll down and off the flipper tip.
+        for( int i = 480; i < 840; ++i )
+        {
+            ecs::InputSnapshot input{};
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
+            mech::stepFlippers( ctx, true );
+            phys::stepPhysics( ctx, world.physicsConfig );
+            commands.flush( registry );
+        }
+
+        const Vec2 afterReleasePos = registry.get<phys::Transform2D>( ball ).position;
+        if( testLeft )
+        {
+            PCK_CHECK( afterReleasePos.x > targetFlipper.pivot.x + targetFlipper.length * 0.8F );
+        }
+        else
+        {
+            PCK_CHECK( afterReleasePos.x < targetFlipper.pivot.x - targetFlipper.length * 0.8F );
+        }
+        PCK_CHECK( afterReleasePos.y > targetFlipper.pivot.y + 30.0F );
+    };
+
+    testFlipperSide( true );
+    testFlipperSide( false );
+
+    // Also verify releasing briefly from cradle onto blade then flicking shoots cleanly up the playfield.
+    {
+        ecs::Registry registry;
+        ecs::CommandBuffer commands;
+        ecs::EventQueue events;
+        const mech::TableWorldHandle world = mech::buildWorldFromTable( table, registry );
+        const ecs::Entity ball = mech::spawnBall( registry, Vec2{ .x = 62.0F, .y = 650.0F }, table.playfield.ballRadius,
+                                                  table.playfield.ballMass, Vec2{} );
+
+        constexpr float kDt = 1.0F / 240.0F;
+        for( int i = 0; i < 360; ++i )
+        {
+            ecs::InputSnapshot input{};
+            input.leftFlipperHeld = true;
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
+            mech::stepFlippers( ctx, true );
+            phys::stepPhysics( ctx, world.physicsConfig );
+            commands.flush( registry );
+        }
+        // Release for 0.25s (60 ticks) so ball rolls out onto the flipper blade, then flick UP.
+        for( int i = 360; i < 420; ++i )
+        {
+            ecs::InputSnapshot input{};
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
+            mech::stepFlippers( ctx, true );
+            phys::stepPhysics( ctx, world.physicsConfig );
+            commands.flush( registry );
+        }
+        float minVelY = 0.0F;
+        for( int i = 420; i < 464; ++i )
+        {
+            ecs::InputSnapshot input{};
+            input.leftFlipperHeld = true;
+            ecs::StepContext ctx{ .dt = kDt,
+                                  .input = input,
+                                  .registry = registry,
+                                  .commands = commands,
+                                  .events = events,
+                                  .tickIndex = static_cast<std::uint64_t>( i ) };
+            mech::stepFlippers( ctx, true );
+            phys::stepPhysics( ctx, world.physicsConfig );
+            commands.flush( registry );
+            minVelY = std::min( minVelY, registry.get<phys::Velocity2D>( ball ).linear.y );
+        }
+        PCK_CHECK( minVelY < -300.0F );
+        PCK_CHECK( registry.get<phys::Transform2D>( ball ).position.y < 640.0F );
+    }
 }
 
 int main()

@@ -20,12 +20,12 @@ using detail::JsonArray;
 using detail::JsonObject;
 using detail::JsonValue;
 
-template <typename T>
-using ParseResult = std::expected<T, TableParseError>;
+template <typename T> using ParseResult = std::expected<T, TableParseError>;
 
 [[nodiscard]] std::unexpected<TableParseError> failAt( const JsonValue& node, std::string path, std::string message )
 {
-    return std::unexpected( TableParseError{ .message = std::move( message ), .line = node.line, .column = node.column, .path = std::move( path ) } );
+    return std::unexpected( TableParseError{
+        .message = std::move( message ), .line = node.line, .column = node.column, .path = std::move( path ) } );
 }
 
 [[nodiscard]] ParseResult<const JsonObject*> expectObject( const JsonValue& node, const std::string_view path )
@@ -124,9 +124,10 @@ using ParseResult = std::expected<T, TableParseError>;
     return static_cast<std::uint8_t>( *val );
 }
 
-[[nodiscard]] std::optional<std::uint8_t> parseHexByte(const char hi, const char lo ) noexcept
+[[nodiscard]] std::optional<std::uint8_t> parseHexByte( const char hi, const char lo ) noexcept
 {
-    auto hexVal = [](const char ch ) -> std::optional<std::uint8_t> {
+    auto hexVal = []( const char ch ) -> std::optional<std::uint8_t>
+    {
         if( ch >= '0' && ch <= '9' )
         {
             return static_cast<std::uint8_t>( ch - '0' );
@@ -242,7 +243,7 @@ template <typename T, typename ParserFn>
     {
         return std::unexpected( std::move( f.error() ) );
     }
-    return parser( **f, std::format( "{}.{}", parentPath, key ) );
+    return std::forward<ParserFn>( parser )( **f, std::format( "{}.{}", parentPath, key ) );
 }
 
 template <typename T, typename ParserFn>
@@ -254,7 +255,7 @@ template <typename T, typename ParserFn>
     {
         return defaultValue;
     }
-    return parser( *f, std::format( "{}.{}", parentPath, key ) );
+    return std::forward<ParserFn>( parser )( *f, std::format( "{}.{}", parentPath, key ) );
 }
 
 [[nodiscard]] ParseResult<math::Vec3> parseVec3( const JsonValue& node, std::string_view path )
@@ -392,7 +393,8 @@ template <typename T, typename ParserFn>
     }
     pf.maxBallSpeed = *maxBallSpeed;
 
-    auto tiltWarn = parseOptionalField<float>( node, "tiltWarningThreshold", path, pf.tiltWarningThreshold, parseFloat );
+    auto tiltWarn =
+        parseOptionalField<float>( node, "tiltWarningThreshold", path, pf.tiltWarningThreshold, parseFloat );
     if( !tiltWarn )
     {
         return std::unexpected( std::move( tiltWarn.error() ) );
@@ -480,8 +482,7 @@ template <typename T, typename ParserFn>
     }
     theme.textColor = *text;
 
-    if( const JsonValue* bgAsset = node.findField( "backgroundAssetKey" );
-        bgAsset != nullptr && !bgAsset->isNull() )
+    if( const JsonValue* bgAsset = node.findField( "backgroundAssetKey" ); bgAsset != nullptr && !bgAsset->isNull() )
     {
         auto s = parseString( *bgAsset, std::format( "{}.backgroundAssetKey", path ) );
         if( !s )
@@ -735,7 +736,8 @@ template <typename T, typename ParserFn>
     {
         return FlipperSide::Right;
     }
-    return failAt( node, std::string( path ), std::format( "invalid flipper side '{}'; expected 'left' or 'right'", *s ) );
+    return failAt( node, std::string( path ),
+                   std::format( "invalid flipper side '{}'; expected 'left' or 'right'", *s ) );
 }
 
 [[nodiscard]] ParseResult<FlipperDefinition> parseFlipper( const JsonValue& node, std::string_view path )
@@ -1080,7 +1082,8 @@ template <typename T, typename ParserFn>
     {
         return TargetKind::Drop;
     }
-    return failAt( node, std::string( path ), std::format( "invalid target kind '{}'; expected 'standup' or 'drop'", *s ) );
+    return failAt( node, std::string( path ),
+                   std::format( "invalid target kind '{}'; expected 'standup' or 'drop'", *s ) );
 }
 
 [[nodiscard]] ParseResult<TargetDefinition> parseTarget( const JsonValue& node, std::string_view path )
@@ -1574,8 +1577,7 @@ template <typename T, typename ParserFn>
     }
     r.color = std::move( *color );
 
-    auto ptsAwarded =
-        parseOptionalField<std::uint32_t>( node, "pointsAwarded", path, r.pointsAwarded, parseUint32 );
+    auto ptsAwarded = parseOptionalField<std::uint32_t>( node, "pointsAwarded", path, r.pointsAwarded, parseUint32 );
     if( !ptsAwarded )
     {
         return std::unexpected( std::move( ptsAwarded.error() ) );
@@ -1714,8 +1716,7 @@ template <typename T, typename ParserFn>
     }
     rules.extraBallScore = *extraBall;
 
-    auto trigger =
-        parseOptionalField<std::string>( node, "multiballTriggerTag", path, std::string{}, parseString );
+    auto trigger = parseOptionalField<std::string>( node, "multiballTriggerTag", path, std::string{}, parseString );
     if( !trigger )
     {
         return std::unexpected( std::move( trigger.error() ) );
@@ -1735,7 +1736,8 @@ template <typename T, typename ParserFn>
 
 template <typename T, typename ElemParser>
 [[nodiscard]] ParseResult<std::vector<T>> parseOptionalArray( const JsonValue& objNode, std::string_view key,
-                                                              std::string_view parentPath, ElemParser&& elemParser )
+                                                              std::string_view parentPath,
+                                                              const ElemParser& elemParser )
 {
     std::vector<T> result;
     const JsonValue* f = objNode.findField( key );
@@ -1764,7 +1766,8 @@ template <typename T, typename ElemParser>
 
 template <typename T, typename ElemParser>
 [[nodiscard]] ParseResult<std::vector<T>> parseRequiredArray( const JsonValue& objNode, std::string_view key,
-                                                              std::string_view parentPath, ElemParser&& elemParser )
+                                                              std::string_view parentPath,
+                                                              const ElemParser& elemParser )
 {
     auto f = requireField( objNode, key, parentPath );
     if( !f )
@@ -1817,7 +1820,7 @@ template <typename T, typename ElemParser>
     return std::format( "#{:02X}{:02X}{:02X}{:02X}", c.r, c.g, c.b, c.a );
 }
 
-[[nodiscard]] JsonValue toJson(const math::Vec2 v )
+[[nodiscard]] JsonValue toJson( const math::Vec2 v )
 {
     JsonObject obj;
     obj.emplace_back( "x", makeNumber( v.x ) );
@@ -1825,7 +1828,7 @@ template <typename T, typename ElemParser>
     return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
-[[nodiscard]] JsonValue toJson(const math::Vec3 v )
+[[nodiscard]] JsonValue toJson( const math::Vec3 v )
 {
     JsonObject obj;
     obj.emplace_back( "x", makeNumber( v.x ) );
@@ -2117,7 +2120,7 @@ template <typename T, typename ElemParser>
     return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
-[[nodiscard]] std::string_view lampModeString(const LampMode mode ) noexcept
+[[nodiscard]] std::string_view lampModeString( const LampMode mode ) noexcept
 {
     switch( mode )
     {
@@ -2218,8 +2221,7 @@ template <typename T, typename ElemParser>
     return JsonValue{ .value = std::move( obj ), .line = 1U, .column = 1U };
 }
 
-template <typename T>
-[[nodiscard]] JsonValue toJsonArray( const std::vector<T>& items )
+template <typename T> [[nodiscard]] JsonValue toJsonArray( const std::vector<T>& items )
 {
     JsonArray arr;
     arr.reserve( items.size() );
@@ -2237,8 +2239,10 @@ std::expected<TableDefinition, TableParseError> parseTableDefinition( std::strin
     auto parsed = detail::parseJson( json );
     if( !parsed )
     {
-        return std::unexpected( TableParseError{
-            .message = std::move( parsed.error() ).message, .line = parsed.error().line, .column = parsed.error().column, .path = "$" } );
+        return std::unexpected( TableParseError{ .message = std::move( parsed.error() ).message,
+                                                 .line = parsed.error().line,
+                                                 .column = parsed.error().column,
+                                                 .path = "$" } );
     }
 
     const JsonValue& root = *parsed;
@@ -2382,8 +2386,7 @@ std::expected<TableDefinition, TableParseError> parseTableDefinition( std::strin
     }
     table.lamps = std::move( *lamps );
 
-    auto audioAssets =
-        parseOptionalField<AudioAssetMap>( root, "audioAssets", "$", AudioAssetMap{}, parseAudioAssets );
+    auto audioAssets = parseOptionalField<AudioAssetMap>( root, "audioAssets", "$", AudioAssetMap{}, parseAudioAssets );
     if( !audioAssets )
     {
         return std::unexpected( std::move( audioAssets.error() ) );

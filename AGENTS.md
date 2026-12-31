@@ -82,6 +82,14 @@ When building game or simulation subsystems, use ECS as the primary architectura
 - **Safety & Bounds:**
   - Use `<ranges>`, standard algorithms, and range-based `for` loops instead of raw index loops where readability improves (`ES.71`).
   - Avoid C-style casts (`ES.48`), C-style arrays (`SL.con.1`), raw `printf` (use `std::format`/`std::print`), and preprocessor macros for constants or functions (`ES.30`, `ES.31`).
+- **Modern C++20/23 Idioms & Hygiene:**
+  - Use **C++20 designated initializers** for aggregate struct construction (e.g., `Vec2{ .x = 1.0F, .y = 2.0F }`).
+  - Narrow single-use condition variables with **C++17 `if`-init statements** (e.g., `if( const float distSq = ...; distSq <= r * r )`).
+  - Prefer **`constexpr` over `const`** for compile-time evaluable values, structs, and pure helper calls.
+  - Mark unmodified **by-value parameters `const`** in function definitions and inline bodies.
+  - Prefer **C++23 `<ranges>` algorithms** (such as `std::ranges::contains`), **structured bindings**, and unambiguous **CTAD** (`const std::array sides{ ... };`).
+  - Keep **`#include`s minimal** (no unused headers), omit **redundant outer parentheses** in boolean expressions/ternaries, and avoid **dead initializers** when every branch assigns before read.
+  - Keep logically mutating Pimpl methods non-`const` (with a brief comment explaining logical state mutation) even though `std::unique_ptr<Impl>` does not propagate `const`.
 
 ---
 
@@ -94,6 +102,8 @@ When building game or simulation subsystems, use ECS as the primary architectura
   - Pure Functional Core code gets fast, deterministic property/unit tests with zero mocking.
   - Imperative Shell adapters get focused integration tests verifying boundary contracts.
 - **Before Finishing Any Task:**
-  1. Ensure the project configures and builds cleanly with zero warnings.
-  2. Run the relevant unit/integration test targets.
-  3. Report the exact files changed, tests run, and any remaining assumptions or trade-offs.
+  1. Format all created/modified C++ files with `clang-format -i` using the repository `.clang-format` config.
+  2. Ensure the project configures and builds cleanly with zero warnings.
+  3. Run `clang-tidy` on all created/modified C++ files using the `native-debug` `compile_commands.json` (`CMAKE_EXPORT_COMPILE_COMMANDS=ON`) and resolve all warnings.
+  4. Run the relevant unit/integration test targets.
+  5. Report the exact files changed, tests/checks run, and any remaining assumptions or trade-offs.

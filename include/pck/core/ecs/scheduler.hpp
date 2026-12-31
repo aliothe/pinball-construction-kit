@@ -26,8 +26,8 @@ enum class Phase : std::uint8_t
     Snapshot,
 };
 
-inline constexpr std::array kPhaseOrder{ Phase::Input,  Phase::Simulation, Phase::Physics,
-                                         Phase::Rules,  Phase::Animation,  Phase::Snapshot };
+inline constexpr std::array kPhaseOrder{ Phase::Input, Phase::Simulation, Phase::Physics,
+                                         Phase::Rules, Phase::Animation,  Phase::Snapshot };
 
 /// Everything a system may touch during one tick. Not owning; valid only during the call.
 struct StepContext
@@ -46,18 +46,17 @@ using System = std::function<void( StepContext& )>;
 /// CommandBuffer after every phase. Uses no clocks, RNG or OS services.
 class Schedule
 {
-public:
+  public:
     void addSystem( Phase phase, std::string name, System system );
 
     /// Executes one fixed tick. Throws std::invalid_argument when `dt` is not positive.
     /// The event queue is not cleared; the caller drains it between ticks.
-    void step( Registry& registry, CommandBuffer& commands, EventQueue& events, const InputSnapshot& input,
-               float dt );
+    void step( Registry& registry, CommandBuffer& commands, EventQueue& events, const InputSnapshot& input, float dt );
 
     [[nodiscard]] std::uint64_t tickIndex() const noexcept { return tickIndex_; }
     [[nodiscard]] std::vector<std::string_view> systemNames( Phase phase ) const;
 
-private:
+  private:
     struct Entry
     {
         std::string name;
@@ -77,8 +76,8 @@ struct FixedStepPlan
 
 /// Adds `frameDelta` to `accumulator` and returns how many `fixedDt` ticks to run (at most
 /// `maxSteps`). Backlog beyond `maxSteps` is discarded to avoid a runaway catch-up loop.
-[[nodiscard]] constexpr FixedStepPlan planFixedSteps(const float accumulator, const float frameDelta, const float fixedDt,
-                                                      const std::uint32_t maxSteps ) noexcept
+[[nodiscard]] constexpr FixedStepPlan planFixedSteps( const float accumulator, const float frameDelta,
+                                                      const float fixedDt, const std::uint32_t maxSteps ) noexcept
 {
     float acc = accumulator + ( frameDelta > 0.0F ? frameDelta : 0.0F );
     if( fixedDt <= 0.0F )
